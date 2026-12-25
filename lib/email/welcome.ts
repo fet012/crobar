@@ -1,0 +1,79 @@
+import type { Types } from "mongoose";
+import { Member } from "@/models/Member";
+import { Team } from "@/models/Team";
+import { logFailure } from "../api";
+import { appUrl } from "../appUrl";
+import { preferencesPath } from "../unsubscribe";
+import { venueConfig } from "../venue.config";
+import { button, esc, heading, layout, link, paragraph, shirtBlock } from "./layout";
+import { sendEmail, type SendResult } from "./send";
+
+type Welcome = {
+  memberId: unknown;
+  firstName: string;
+  shirt: { name: string; number: number };
+  team: { shortName: string; colors: { primary: string; text: string } };
+  matchdayEmails: boolean;
+  inDraw: boolean;
+};
+
+export function welcomeEmail(w: Welcome): { subject: string; html: string; text: string } {
+  const whatsOn = appUrl() + venueConfig.links.whatsOn;
+  const prefs = appUrl() + preferencesPath(w.memberId);
+  const team = w.team.shortName;
+  const intro = "Welcome to the Crobar squad. Here’s your shirt.";
+  const draw = "You’re in the draw for a free customised jersey with your nickname on it. Good luck!";
+  const matchday = `We’ll give you a shout when ${team} play.`;
+
+  const html = [
+    heading(`You’re in, ${w.firstName}.`),
+    paragraph(esc(intro)),
+    shirtBlock(w.shirt, w.team.colors),
+    w.inDraw ? paragraph(esc(draw)) : "",
+    paragraph(w.matchdayEmails ? esc(matchday) : `Want match-day emails? ${link(prefs, "Turn them on")}.`),
+    button(whatsOn, "See what’s on"),
+  ].join("");
+  const text = [
+    `You’re in, ${w.firstName}.`,
+    intro,
+    `${w.shirt.name} ${w.shirt.number} (${team})`,
+    w.inDraw ? draw : "",
+    w.matchdayEmails ? matchday : `Want match-day emails? Turn them on: ${prefs}`,
+    `See what’s on: ${whatsOn}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  return {
+    subject: `Welcome to the Crobar squad, ${w.firstName}`,
+    ...layout({ memberId: w.memberId, preheader: intro, html, text }),
+  };
+}
+
+/**
+ * Send the one welcome email a member gets. Never throws: joining must not depend on email.
+ * `again` = staff asked to resend it (at most once a minute, so a double tap sends one).
+ */
+export async function sendWelcome(memberId: Types.ObjectId, inDraw: boolean, { again = false } = {}): Promise<SendResult> {
+  let result: SendResult = "failed";
+  try {
+    const m = await Member.findById(memberId).lean();
+    const team = m && (await Team.findById(m.teamId).lean());
+    if (!m?.shirt || !team?.colors) return "failed";
+    const mail = welcomeEmail({
+      memberId,
+      firstName: m.firstName,
+      shirt: m.shirt,
+      team: { shortName: team.shortName, colors: team.colors },
+      matchdayEmails: !!m.prefs?.matchday && !m.emailOptOut,
+      inDraw,
+    });
+    result = await sendEmail({ ...mail, to: m.email, kind: "welcome", memberId, dedupeKey: `welcome:${memberId}${again ? `:${Math.floor(Date.now() / 60_000)}` : ""}` });
+  } catch (e) {
+    logFailure("welcome email", e);
+  }
+  if (result !== "skipped") {
+    await Member.updateOne({ _id: memberId }, { $set: { welcomeEmail: result } }).catch((e) => logFailure("welcome email", e));
+  }
+  return result;
+}
