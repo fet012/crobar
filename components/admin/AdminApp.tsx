@@ -9,7 +9,7 @@ import { NightsTab } from "./NightsTab";
 import { StaffTab } from "./StaffTab";
 import { VisitsTab } from "./VisitsTab";
 
-const TABS = ["Members", "Visits", "Matches", "Nights", "Staff"] as const;
+const TABS = ["Members", "Visits", "Matches", "Events", "Staff"] as const;
 type Tab = (typeof TABS)[number];
 
 /** Every signed-in staff member sees everything. More tabs arrive with emails and the draw. */
@@ -57,7 +57,7 @@ export function AdminApp({ staffName, teams }: { staffName: string; teams: Picke
         {panel("Members", <MembersTab teams={teams} />)}
         {panel("Visits", <VisitsTab />)}
         {panel("Matches", <MatchesTab teamNames={teams.map((t) => t.name)} />)}
-        {panel("Nights", <NightsTab />)}
+        {panel("Events", <NightsTab />)}
         {panel("Staff", <StaffTab />)}
       </main>
     </div>

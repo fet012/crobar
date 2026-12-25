@@ -5,6 +5,7 @@ import { dbConnect } from "./db";
 import { kitFor } from "./fixtures/kits";
 import { toMatchInfo, type MatchInfo } from "./fixtures/next";
 import { addDays, lagosDate } from "./lagos";
+import { mainMatches } from "./mainMatches";
 import { upcomingNights, type NightInfo } from "./nights";
 import { venueConfig } from "./venue.config";
 import { orNull } from "./withTimeout";
@@ -20,12 +21,11 @@ export type WhatsOnMatch = MatchInfo & {
   showing: boolean;
   /** Slugs of our teams in it, for "My team". */
   teams: string[];
-  /** Shown as a poster (venueConfig.bigMatches). */
+  /** One of venueConfig.bigMatches: can be a poster (`lib/mainMatches.ts`). */
   big: boolean;
   /** Home and away shirt colours, for the poster. */
   kits: [JerseyColors, JerseyColors];
 };
-export type BigMatches = { today: string; matches: WhatsOnMatch[] };
 export type WhatsOn = { today: string; matches: WhatsOnMatch[]; nights: NightInfo[] };
 
 async function getMatches(now: Date, today: string): Promise<WhatsOnMatch[]> {
@@ -65,17 +65,13 @@ export async function getWhatsOn(now = new Date()): Promise<WhatsOn> {
   return { today, matches, nights };
 }
 
-/** The next few big matches, soonest first. Caller must have called dbConnect(). */
-export async function getBigMatches(now = new Date(), limit = 8): Promise<BigMatches> {
-  const today = lagosDate(now);
-  return { today, matches: (await getMatches(now, today)).filter((m) => m.big).slice(0, limit) };
-}
-
-/** For the links page, which streams these in after everything else. */
-export const loadBigMatches = () =>
+/** The weekend's main matches, for the links page, which streams them in after everything else. */
+export const loadMainMatches = () =>
   orNull(async () => {
     await dbConnect();
-    return getBigMatches();
+    const now = new Date();
+    const today = lagosDate(now);
+    return mainMatches(await getMatches(now, today), today);
   }, 6000);
 
 /** null when the database is slow or missing: the page then says so. */

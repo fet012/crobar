@@ -13,6 +13,7 @@ import {
   fieldErrors,
   firstNameOf,
   JOIN_SERVER_ERROR,
+  NOT_SHIRT_LEGAL,
   joinSchema,
   type JoinErrorResponse,
   type JoinField,
@@ -87,6 +88,8 @@ export function JoinForm({
   const [done, setDone] = useState<null | (JoinResponse & { team: PickerTeam })>(null);
   // Messages from the server, each shown until that field is edited.
   const [serverErrors, setServerErrors] = useState<Partial<Record<JoinField, string>>>({});
+  /** They just typed something a shirt can't carry. It's removed, and this says why. */
+  const [badLetter, setBadLetter] = useState(false);
   const [focused, setFocused] = useState(false);
   const [settleKey, setSettleKey] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
@@ -106,6 +109,8 @@ export function JoinForm({
   const parsed = joinSchema.safeParse({ ...v, from });
   const errors = parsed.success ? {} : fieldErrors(parsed.error);
   const show = (f: JoinField) => (submitted || touched[f] ? (errors[f] ?? serverErrors[f]) : undefined);
+
+  const nicknameError = badLetter ? "Letters only, please." : show("shirtName");
 
   const clearServerError = (f: JoinField) => setServerErrors((p) => (p[f] ? { ...p, [f]: undefined } : p));
   const set = <K extends keyof Values>(k: K, val: Values[K]) => {
@@ -193,6 +198,7 @@ export function JoinForm({
     setServerErrors({});
     setV(EMPTY);
     setTouched({});
+    setBadLetter(false);
     setSubmitted(false);
     setDone(null);
     setJerseyLabel(describe(EMPTY));
@@ -423,7 +429,7 @@ export function JoinForm({
 
           <div className="flex gap-3">
             <div className="min-w-0 flex-1">
-              <Field id={FIELD_ID.shirtName} label="Nickname" help="Any length. Letters only." error={show("shirtName")}>
+              <Field id={FIELD_ID.shirtName} label="Nickname" error={nicknameError}>
                 <input
                   id={FIELD_ID.shirtName}
                   name="nickname"
@@ -432,11 +438,14 @@ export function JoinForm({
                   autoCorrect="off"
                   spellCheck={false}
                   value={v.shirtName}
-                  onChange={(e) => set("shirtName", cleanShirtName(e.target.value))}
+                  onChange={(e) => {
+                    setBadLetter(NOT_SHIRT_LEGAL.test(e.target.value));
+                    set("shirtName", cleanShirtName(e.target.value));
+                  }}
                   onBlur={touch("shirtName")}
-                  aria-invalid={show("shirtName") ? true : undefined}
-                  aria-describedby={`${FIELD_ID.shirtName}-help${show("shirtName") ? ` ${FIELD_ID.shirtName}-err` : ""}`}
-                  className={`${input} ${inputBorder(show("shirtName"))} font-medium uppercase tracking-[0.04em]`}
+                  aria-invalid={nicknameError ? true : undefined}
+                  aria-describedby={nicknameError ? `${FIELD_ID.shirtName}-err` : undefined}
+                  className={`${input} ${inputBorder(nicknameError)} font-medium uppercase tracking-[0.04em]`}
                   placeholder="ADE"
                 />
               </Field>
@@ -529,7 +538,7 @@ function Field({
 function FieldError({ id, error }: { id: string; error?: string }) {
   if (!error) return null;
   return (
-    <p id={id} className="mt-1.5 text-small text-flag">
+    <p id={id} role="alert" className="mt-1.5 text-small text-flag">
       {error}
     </p>
   );

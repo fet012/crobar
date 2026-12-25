@@ -83,7 +83,7 @@ const photo = z
 
 export const nightSchema = z
   .object({
-    title: requiredText(60, "Give the Night a name."),
+    title: requiredText(60, "Give the event a name."),
     description: text(200),
     date: isoDate.refine((d) => {
       const t = lagosTime(d, "12:00");
@@ -101,7 +101,7 @@ export function nightError(e: z.ZodError): string {
   const issue = e.issues[0];
   switch (issue?.path[0]) {
     case "title":
-      return issue.code === "too_big" ? "Keep the name to 60 characters." : issue.code === "invalid_type" ? "Give the Night a name." : issue.message;
+      return issue.code === "too_big" ? "Keep the name to 60 characters." : issue.code === "invalid_type" ? "Give the event a name." : issue.message;
     case "description":
       return issue.code === "too_big" ? "Keep the description to 200 characters." : "Check the description. It can’t contain < or >.";
     case "date":
@@ -112,7 +112,7 @@ export function nightError(e: z.ZodError): string {
     case "photo":
       return "That photo couldn’t be used. Try another one.";
     default:
-      return "Check the Night and try again.";
+      return "Check the event and try again.";
   }
 }
 

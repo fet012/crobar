@@ -60,7 +60,10 @@ Scope: **Crobar only** ("The 12–12 Sports Bar", Lagos). One brand per codebase
 ## Owner decisions that override the brief (25 Dec 2026)
 - Teams: 15 only, 10 Premier League + 5 La Liga (`lib/teams.seed.ts`, `Team.league`). Colour badges with the 3-letter code, never crests.
 - Nicknames have no length limit for guests (one letter is fine; `SHIRT_NAME_MAX` = 120 is only an abuse guard).
-- Big matches (`venueConfig.bigMatches`: the big 6, Real Madrid, Barcelona, all Champions League) are shown as posters: `components/whats-on/MatchPoster.tsx`, on What's on and at the bottom of the links page (`components/links/BigGames.tsx`). Two plain club-colour shirts; colours for clubs not on our list are in `lib/fixtures/kits.ts`.
+- Big matches (`venueConfig.bigMatches`: the big 6, Real Madrid, Barcelona, all Champions League) can be posters (`components/whats-on/MatchPoster.tsx`). `lib/mainMatches.ts` picks at most 6 for the weekend (Friday to Sunday), `headliners` first, for What's on and the links page (`components/links/BigGames.tsx`). All other matches sit behind "See more": never list them all by default. Two plain club-colour shirts; colours for clubs not on our list are in `lib/fixtures/kits.ts`.
+- Guests and staff see "Events", never "Nights". The code still says `Night`/`nights` (model, routes, `prefs.nights`): don't rename stored data.
+- The links page is a football pitch (`components/links/PitchMarkings.tsx`: grass, centre circle, goal end) over the body's snooker pattern, which must stay visible.
+- The nickname field has no help text; "Letters only" shows only after a character a shirt can't carry.
 - Join form: full name (one field), email, phone, team dropdown, nickname + shirt number, a required "18+ and Privacy Policy" box, an optional "Tell me when my team plays" box (= match-day email consent). Rules live in `lib/join.ts`, shared with the API.
 - At the venue (`/?from=qr`) the main button says "Win a free jersey". The links page has a Photos button (`lib/gallery.ts`).
 - Returning guests see only "Welcome, Ade. Enjoy the game." No visit count or "already checked in" on screen (visits are still logged).

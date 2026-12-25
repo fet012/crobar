@@ -6,7 +6,8 @@ import { syncFixtures } from "@/lib/fixtures/sync";
 import { joinSchema } from "@/lib/join";
 import { joinMember } from "@/lib/joinMember";
 import { lagosDate } from "@/lib/lagos";
-import { getBigMatches, getWhatsOn } from "@/lib/whatsOn";
+import { mainMatches, weekendOf } from "@/lib/mainMatches";
+import { getWhatsOn, type WhatsOnMatch } from "@/lib/whatsOn";
 import { CronRun, Fixture, Member, Team } from "@/models";
 import { fakeResend, joinBody, useTestDb } from "./testDb";
 
@@ -252,7 +253,6 @@ test("every Champions League match is kept, and big matches come with shirt colo
   expect(matches.map((m) => [m.home.shortName, m.big])).toEqual([["Everton", false], ["Bayern München", true], ["Fulham", true]]);
   expect(matches[1].kits.map((k) => k.primary)).toEqual(["#DC052D", "#F4EBD6"]);
   expect(matches[2].kits[1].primary).toBe("#DB0007");
-  expect((await getBigMatches(NOW, 1)).matches.map((m) => m.home.shortName)).toEqual(["Bayern München"]);
 });
 
 test("a nickname can be 1 letter or very long", async () => {
@@ -264,4 +264,25 @@ test("a nickname can be 1 letter or very long", async () => {
     await joinMember(joinSchema.parse(body));
     expect((await Member.findOne({ email: `n${i}@example.com` }))!.shirt!.name).toBe(shirtName);
   }
+});
+
+test("the weekend runs Friday to Sunday", () => {
+  const w = { from: "2027-01-08", to: "2027-01-10" };
+  for (const d of ["2027-01-04", "2027-01-08", "2027-01-09", "2027-01-10"]) expect(weekendOf(d)).toEqual(w);
+  expect(weekendOf("2027-01-11").to).toBe("2027-01-17");
+});
+
+test("main matches: at most 6 this weekend, headline teams first, in kick-off order; else the next few", () => {
+  const m = (id: string, date: string, teams: string[], over = {}) => ({ id, date, teams, big: true, showing: false, ...over }) as WhatsOnMatch;
+  const sat = "2027-01-09";
+  const all = [
+    m("midweek", "2027-01-06", ["arsenal"]),
+    m("city", sat, ["manchester-city"]), m("spurs", sat, ["tottenham"]), m("pool", sat, ["liverpool"]),
+    m("villa", sat, ["aston-villa"], { big: false }), m("ticked", sat, ["everton"], { big: false, showing: true }),
+    m("ars", sat, ["arsenal"]), m("mun", sat, ["manchester-united"]), m("che", sat, ["chelsea"]), m("rma", sat, ["real-madrid"]), m("bar", "2027-01-10", ["barcelona"]),
+  ];
+  const ids = (list: WhatsOnMatch[]) => mainMatches(list, "2027-01-04").matches.map((x) => x.id);
+  expect(ids(all)).toEqual(["ticked", "ars", "mun", "che", "rma", "bar"]);
+  expect(mainMatches(all.slice(0, 1), "2027-01-04")).toMatchObject({ weekend: false, matches: [{ id: "midweek" }] });
+  expect(ids([])).toEqual([]);
 });

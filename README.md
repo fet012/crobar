@@ -2,7 +2,7 @@
 
 The mobile web app for Crobar, the 12–12 Sports Bar in Lagos: links page, match-day sign-up with a live jersey, returning-guest check-in, match-day emails and a staff dashboard. Full scope and design: [CROBAR-BRIEF.md](CROBAR-BRIEF.md).
 
-**Current state: step 9.** The links page, the join form with the live jersey, automatic check-in for returning phones at the venue, Wi-Fi details for members, the welcome email, the email preferences page and the staff dashboard (`/admin`: members, visits, matches, Nights, staff, downloads). `/whats-on` shows two weeks of matches and quiet-day Nights. Fixtures come from football-data.org. Match-day emails and the Monday Nights email are built, but stay off until the business name and address are in `lib/venue.config.ts` and Resend is set up.
+**Current state: step 9.** The links page, the join form with the live jersey, automatic check-in for returning phones at the venue, Wi-Fi details for members, the welcome email, the email preferences page and the staff dashboard (`/admin`: members, visits, matches, events, staff, downloads). `/whats-on` shows two weeks of matches and quiet-day events. Fixtures come from football-data.org. Match-day emails and the Monday events email are built, but stay off until the business name and address are in `lib/venue.config.ts` and Resend is set up.
 
 ## Run it
 
@@ -19,7 +19,7 @@ npm run build        # production build (output: standalone, for cPanel)
 Pages to look at:
 - `/` — normal links page
 - `/?from=qr` — the version behind the QR code at the entrance (checks in a phone that has joined)
-- `/whats-on` — matches and Nights for the next two weeks
+- `/whats-on` — matches and events for the next two weeks
 - `/anything-else` — the 404 page ("Offside.")
 
 ## Stack
@@ -50,7 +50,7 @@ Fixtures need `FOOTBALL_DATA_TOKEN`. Staff can press "Update now" in `/admin` �
 
 The second one sends the match-day emails: 9am Lagos time on the day (6pm the evening before for morning kick-offs), only for matches ticked "On the big screen", and never more than one email a day to the same fan. It also retries welcome emails that failed in the last day. Resend's free plan stops at 100 emails a day.
 
-The third one sends "This week at Crobar" to members who turned on "Nights and offers". It runs all Monday but only sends between 10am and 8pm Lagos time, so the server's time zone doesn't matter, and each run carries on where the last one stopped. Nobody gets it twice in a week, and nothing goes out in a week without Nights.
+The third one sends "This week at Crobar" to members who turned on "Events and offers". It runs all Monday but only sends between 10am and 8pm Lagos time, so the server's time zone doesn't matter, and each run carries on where the last one stopped. Nobody gets it twice in a week, and nothing goes out in a week without events.
 
 Run `npm run db:indexes` before switching emails on: the one-a-day rule relies on an index.
 

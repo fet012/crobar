@@ -6,4 +6,4 @@ export const PRIVACY_POLICY_VERSION = "draft-2026-12";
 export const MARKETING_CONSENT_VERSION = "2026-12-v1";
 
 /** Version of the wording of the switches on the preferences page (/unsubscribe). */
-export const PREFERENCES_CONSENT_VERSION = "2026-12-prefs-v1";
+export const PREFERENCES_CONSENT_VERSION = "2026-12-prefs-v2";

@@ -40,7 +40,7 @@ export const GET = staffRoute("export", async (req, staff) => {
       ["Visits", 8, (m) => m.visitCount ?? 0],
       ["Last visit", 20, (m) => when(m.lastVisitAt)],
       ["Match-day emails", 17, (m) => yes(m.prefs?.matchday && !m.emailOptOut)],
-      ["Nights emails", 14, (m) => yes(m.prefs?.nights && !m.emailOptOut)],
+      ["Events emails", 14, (m) => yes(m.prefs?.nights && !m.emailOptOut)],
       ["Unsubscribed", 14, (m) => yes(m.emailOptOut)],
       ["Privacy version", 16, (m) => m.consent?.privacyVersion ?? ""],
       ["Marketing consent at", 20, (m) => when(m.consent?.marketingAt)],

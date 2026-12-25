@@ -8,7 +8,7 @@ import { Night } from "@/models/Night";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const gone = () => reply({ error: "That Night isn’t there any more. Refresh the page." }, 404);
+const gone = () => reply({ error: "That event isn’t there any more. Refresh the page." }, 404);
 
 async function save(body: Record<string, unknown> | null, id?: string) {
   const p = nightSchema.safeParse(body);

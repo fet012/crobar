@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MatchList } from "@/components/whats-on/MatchList";
 import { NightList, RackDivider } from "@/components/whats-on/NightList";
+import { mainMatches } from "@/lib/mainMatches";
 import { linksColumn, textLink } from "@/lib/ui";
 import { loadWhatsOn } from "@/lib/whatsOn";
 
 export const metadata: Metadata = {
   title: "What’s on",
-  description: "Matches and Nights at Crobar, Lagos, for the next two weeks.",
+  description: "Matches and events at Crobar, Lagos, for the next two weeks.",
 };
 export const dynamic = "force-dynamic";
 
@@ -25,14 +26,14 @@ export default async function WhatsOnPage() {
       ) : (
         <>
           {data.matches.length ? (
-            <MatchList matches={data.matches} today={data.today} />
+            <MatchList matches={data.matches} main={mainMatches(data.matches, data.today)} />
           ) : (
             <p className="mt-6 text-body-l text-sage">No big games on the calendar this week. The snooker table’s free, though.</p>
           )}
           <RackDivider />
           <section aria-labelledby="nights-title">
             <h2 id="nights-title" className="font-display text-h1 font-extrabold text-cream">
-              Nights at Crobar
+              Events at Crobar
             </h2>
             {data.nights.length ? <NightList nights={data.nights} today={data.today} /> : <p className="mt-4 text-body-l text-sage">Nothing special on yet. Check back soon.</p>}
           </section>

@@ -5,7 +5,7 @@ import { AnnouncementPopup } from "@/components/links/AnnouncementPopup";
 import { BigGames } from "@/components/links/BigGames";
 import { LinkRow } from "@/components/links/LinkRow";
 import { PhotosButton } from "@/components/links/PhotosButton";
-import { PitchMarkings } from "@/components/links/PitchMarkings";
+import { CentreCircle, GoalEnd, PitchGrass } from "@/components/links/PitchMarkings";
 import { ScoreboardStrip } from "@/components/links/ScoreboardStrip";
 import { IconChat, IconMenu, IconScreen, IconStar } from "@/components/links/icons";
 import { VenueCheckIn } from "@/components/links/VenueCheckIn";
@@ -54,13 +54,13 @@ export default async function LinksPage({ searchParams }: { searchParams: Search
   );
 
   return (
-    <main className="pb-12">
-      {/* Hero: logo inside the centre circle, halfway line along the bottom. */}
-      <header className="relative h-[240px] overflow-hidden">
-        <PitchMarkings />
-        <div className="relative flex h-full items-start justify-center pt-20">
+    <main className="relative isolate min-h-dvh overflow-x-clip">
+      <PitchGrass />
+      {/* Kick-off: the logo on the centre spot. */}
+      <header className="relative">
+        <CentreCircle>
           <Logo height={120} />
-        </div>
+        </CentreCircle>
         <div className="absolute right-4 top-4">
           <PhotosButton photos={GALLERY} />
         </div>
@@ -102,19 +102,17 @@ export default async function LinksPage({ searchParams }: { searchParams: Search
         <BigGames />
       </Suspense>
 
-      <div className={linksColumn}>
-
+      <GoalEnd>
         {/* Social icons render here once handles are set in venue.config.ts (all Unconfirmed). */}
-
-        <footer className="mt-8 space-y-4 text-small text-sage">
+        <footer className="space-y-2 text-small text-cream/90">
           {!atVenue ? <p>At Crobar? Scan the QR code at the entrance to check in.</p> : null}
           <p>
-            <Link href={links.privacy} className={textLink}>
+            <Link href={links.privacy} className={`${textLink} inline-flex min-h-12 items-center`}>
               Privacy
             </Link>
           </p>
         </footer>
-      </div>
+      </GoalEnd>
     </main>
   );
 }

@@ -76,9 +76,9 @@ export function NightsTab() {
   return (
     <div className="max-w-[860px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className={aH1}>Nights</h1>
+        <h1 className={aH1}>Events</h1>
         <button type="button" className={aPrimary} onClick={() => openForm("new")}>
-          Add a Night
+          Add an event
         </button>
       </div>
       <p className="mt-3 max-w-[620px] text-body text-line">
@@ -86,7 +86,7 @@ export function NightsTab() {
       </p>
       {data ? (
         <p className="mt-1 max-w-[620px] text-small text-line">
-          Members who turn on “Nights and offers” get an email on Mondays at 10am with that week’s Nights ({data.subscribers ? people(data.subscribers, "member") : "none"} so far). A week without Nights has no email.
+          Members who turn on “Events and offers” get an email on Mondays at 10am with that week’s events ({data.subscribers ? people(data.subscribers, "member") : "none"} so far). A week without events has no email.
         </p>
       ) : null}
       <div role="status" className="mt-4 space-y-3">
@@ -98,7 +98,7 @@ export function NightsTab() {
 
       {form ? <NightForm key={editing?.id ?? "new"} night={editing} busy={busy === "save"} onSave={save} onClose={() => setForm(null)} onProblem={(text) => setNote({ text, bad: true })} /> : null}
 
-      {data && !data.rows.length ? <p className="mt-8 text-body text-line">No Nights yet.</p> : null}
+      {data && !data.rows.length ? <p className="mt-8 text-body text-line">No events yet.</p> : null}
       {data?.rows.length ? (
         <ul className="mt-8 divide-y divide-line/20 border-y border-line/20">
           {data.rows.map((n) => (
@@ -212,7 +212,7 @@ function NightForm({ night, busy, onSave, onClose, onProblem }: {
 
   return (
     <form onSubmit={submit} className="mt-5 rounded-panel border border-line/40 p-4 sm:p-5">
-      <h2 className={aH2}>{night ? "Change this Night" : "Add a Night"}</h2>
+      <h2 className={aH2}>{night ? "Change this event" : "Add an event"}</h2>
       <label className="mt-3 block text-small text-line">
         Name
         <input name="title" maxLength={60} required autoFocus autoComplete="off" defaultValue={night?.title} className={`${aInput} mt-1`} />
@@ -276,7 +276,7 @@ function NightForm({ night, busy, onSave, onClose, onProblem }: {
       <p className="mt-1 text-small text-line">Photos are cropped to a square.</p>
       <div className="mt-4 flex gap-2">
         <button type="submit" disabled={busy} className={aPrimary}>
-          {busy ? "Saving…" : "Save Night"}
+          {busy ? "Saving…" : "Save event"}
         </button>
         <button type="button" className={aSecondary} onClick={onClose}>
           Close

@@ -230,7 +230,7 @@ function MemberDialog({ member: m, teamName, onClose, onChanged }: { member: Mem
       return null;
     });
 
-  const emails = m.unsubscribed ? "Unsubscribed" : [m.matchday && "Match days", m.nights && "Nights and offers"].filter(Boolean).join(", ") || "Off";
+  const emails = m.unsubscribed ? "Unsubscribed" : [m.matchday && "Match days", m.nights && "Events and offers"].filter(Boolean).join(", ") || "Off";
   const facts: [string, string][] = [
     ["Phone", m.phone],
     ["Email", m.email],

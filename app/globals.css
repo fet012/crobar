@@ -35,6 +35,10 @@
 }
 
 @layer components {
+  /* Mown stripes: flat bands of `turf`, thin enough for the body pattern to show through. */
+  .pitch-grass {
+    background: repeating-linear-gradient(rgb(17 56 42 / 0.55) 0 100px, transparent 100px 200px);
+  }
   /* Button press: scale 0.98 over 120 ms (brief §3.2 Motion). */
   .press {
     transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 120ms cubic-bezier(0.2, 0.8, 0.2, 1);

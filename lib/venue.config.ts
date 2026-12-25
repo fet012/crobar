@@ -38,6 +38,8 @@ export const venueConfig = {
   bigMatches: {
     teams: ["arsenal", "chelsea", "liverpool", "manchester-city", "manchester-united", "tottenham", "real-madrid", "barcelona"] as string[],
     competitions: ["CL"] as string[],
+    /** First pick for the few weekend posters (`lib/mainMatches.ts`). */
+    headliners: ["arsenal", "manchester-united", "chelsea", "real-madrid", "barcelona"] as string[],
   },
 
   /** Social handles — Unconfirmed. Icons stay hidden until set. */

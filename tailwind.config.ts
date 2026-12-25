@@ -43,17 +43,19 @@ const config: Config = {
         button: ["17px", { lineHeight: "1" }],
       },
       borderRadius: { panel: "4px" },
-      maxWidth: { links: "440px", form: "520px" },
+      maxWidth: { links: "440px", pitch: "600px", form: "520px" },
       transitionTimingFunction: { crobar: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
       // Brief §3.2 Motion. Removed under prefers-reduced-motion (globals.css).
       keyframes: {
         "jersey-settle": { from: { transform: "scale(0.97)" }, to: { transform: "scale(1)" } },
+        chalk: { from: { strokeDashoffset: "1" }, to: { strokeDashoffset: "0" } },
         "sheet-in": { from: { transform: "translateY(100%)" }, to: { transform: "translateY(0)" } },
         dot: { "0%, 100%": { opacity: "0.25" }, "50%": { opacity: "1" } },
         "jersey-stamp": { from: { transform: "rotate(-4deg) scale(1.06)" }, to: { transform: "rotate(0) scale(1)" } },
       },
       animation: {
         "jersey-settle": "jersey-settle 180ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+        chalk: "chalk 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) 1",
         "sheet-in": "sheet-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1)",
         dot: "dot 960ms ease-in-out infinite",
         "jersey-stamp": "jersey-stamp 220ms cubic-bezier(0.2, 0.8, 0.2, 1) 1",

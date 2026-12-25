@@ -75,7 +75,7 @@ export function PreferencesForm({ token, initial, teams }: { token: string; init
           Match-day emails{team ? ` for ${team.shortName}` : ""}
         </Toggle>
         <Toggle checked={nights} onChange={edit(setNights)}>
-          Nights and offers
+          Events and offers
         </Toggle>
       </div>
 

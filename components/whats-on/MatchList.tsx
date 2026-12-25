@@ -4,14 +4,17 @@ import { useEffect, useState } from "react";
 import { Versus } from "@/components/links/ScoreboardStrip";
 import { postDevice, saveDeviceToken, useDeviceToken } from "@/lib/device";
 import { dayLabel, formatKickoff } from "@/lib/lagos";
+import type { MainMatches } from "@/lib/mainMatches";
 import type { WhatsOnMatch } from "@/lib/whatsOn";
 import { MatchPoster } from "./MatchPoster";
 
 type MyTeam = { slug: string; shortName: string };
 
-/** Matches by day. On a member's own phone, "My team" narrows them to their team's. */
-export function MatchList({ matches, today }: { matches: WhatsOnMatch[]; today: string }) {
+/** The weekend's posters, then every other match by day behind "See more". On a member's own phone, "My team" narrows them to their team's. */
+export function MatchList({ matches, main }: { matches: WhatsOnMatch[]; main: MainMatches }) {
+  const { today } = main;
   const token = useDeviceToken();
+  const [more, setMore] = useState(false);
   const [team, setTeam] = useState<MyTeam | null>(null);
   const [mine, setMine] = useState(false);
 
@@ -32,7 +35,9 @@ export function MatchList({ matches, today }: { matches: WhatsOnMatch[]; today: 
 
   const only = mine ? team : null;
   const days = new Map<string, WhatsOnMatch[]>();
-  for (const m of matches) if (!only || m.teams.includes(only.slug)) days.set(m.date, [...(days.get(m.date) ?? []), m]);
+  const posters = new Set(main.matches.map((m) => m.id));
+  const others = matches.filter((m) => !posters.has(m.id));
+  for (const m of only ? matches : others) if (!only || m.teams.includes(only.slug)) days.set(m.date, [...(days.get(m.date) ?? []), m]);
 
   return (
     <>
@@ -51,27 +56,40 @@ export function MatchList({ matches, today }: { matches: WhatsOnMatch[]; today: 
         ) : null}
       </div>
       <div aria-live="polite">{only && !days.size ? <p className="mt-6 text-body-l text-sage">No {only.shortName} matches in the next two weeks.</p> : null}</div>
-      {Array.from(days).map(([date, list]) => (
+      {only || !main.matches.length ? null : (
+        <section aria-labelledby="main-matches" className="mt-6">
+          <h2 id="main-matches" className="font-display text-h2 font-extrabold text-cream">
+            {main.weekend ? "Watch the weekend at Crobar" : "Next big games: watch them at Crobar"}
+          </h2>
+          <ul className="mt-4 space-y-3">
+            {main.matches.map((m) => (
+              <li key={m.id}>
+                <MatchPoster m={m} today={today} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!only && main.matches.length && others.length ? (
+        <button
+          type="button"
+          aria-expanded={more}
+          onClick={() => setMore(!more)}
+          className="press mt-6 inline-flex h-14 w-full items-center justify-center rounded-full border border-line px-6 text-button font-medium text-cream hover:border-gold"
+        >
+          {more ? "See fewer matches" : `See ${others.length} more ${others.length === 1 ? "match" : "matches"}`}
+        </button>
+      ) : null}
+      {(only || more || !main.matches.length ? Array.from(days) : []).map(([date, list]) => (
         <section key={date} aria-labelledby={`day-${date}`} className="mt-8">
           <h2 id={`day-${date}`} className="font-display text-h2 font-extrabold text-cream">
             {dayLabel(date, today)}
           </h2>
-          {list.some((m) => m.big) ? (
-            <ul className="mt-3 space-y-3">
-              {list.filter((m) => m.big).map((m) => (
-                <li key={m.id}>
-                  <MatchPoster m={m} />
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {list.some((m) => !m.big) ? (
-            <ul className="mt-3 divide-y divide-line border-y border-line">
-              {list.filter((m) => !m.big).map((m) => (
-                <Match key={m.id} m={m} />
-              ))}
-            </ul>
-          ) : null}
+          <ul className="mt-3 divide-y divide-line border-y border-line">
+            {list.map((m) => (
+              <Match key={m.id} m={m} />
+            ))}
+          </ul>
         </section>
       ))}
     </>

@@ -9,6 +9,9 @@ import type { WifiDetails } from "./wifi";
 // The join form's rules, shared by the form (instant feedback) and POST /api/join (phase 3).
 // Error copy from brief §4.3.
 
+/** Anything a shirt can't carry: digits, symbols, emoji. */
+export const NOT_SHIRT_LEGAL = /[^A-Za-z '.-]/;
+
 /** Uppercase and keep only shirt-legal characters, as the guest types. */
 export function cleanShirtName(raw: string): string {
   return raw
