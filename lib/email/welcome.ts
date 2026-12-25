@@ -3,6 +3,8 @@ import { Member } from "@/models/Member";
 import { Team } from "@/models/Team";
 import { logFailure } from "../api";
 import { appUrl } from "../appUrl";
+import { nextMatch, type MatchInfo } from "../fixtures/next";
+import { formatDay, formatKickoff } from "../lagos";
 import { preferencesPath } from "../unsubscribe";
 import { venueConfig } from "../venue.config";
 import { button, esc, heading, layout, link, paragraph, shirtBlock } from "./layout";
@@ -14,6 +16,7 @@ type Welcome = {
   shirt: { name: string; number: number };
   team: { shortName: string; colors: { primary: string; text: string } };
   matchdayEmails: boolean;
+  next: MatchInfo | null;
   inDraw: boolean;
 };
 
@@ -25,11 +28,15 @@ export function welcomeEmail(w: Welcome): { subject: string; html: string; text:
   const draw = "You’re in the draw for a free customised jersey with your nickname on it. Good luck!";
   const matchday = `We’ll give you a shout when ${team} play.`;
 
+  const kickoff = w.next && new Date(w.next.kickoffAt);
+  const next = w.next && kickoff ? `Next up: ${w.next.home.shortName} v ${w.next.away.shortName}, ${formatDay(kickoff)} at ${formatKickoff(kickoff)} Lagos time.` : "";
+
   const html = [
     heading(`You’re in, ${w.firstName}.`),
     paragraph(esc(intro)),
     shirtBlock(w.shirt, w.team.colors),
     w.inDraw ? paragraph(esc(draw)) : "",
+    next ? paragraph(esc(next)) : "",
     paragraph(w.matchdayEmails ? esc(matchday) : `Want match-day emails? ${link(prefs, "Turn them on")}.`),
     button(whatsOn, "See what’s on"),
   ].join("");
@@ -38,6 +45,7 @@ export function welcomeEmail(w: Welcome): { subject: string; html: string; text:
     intro,
     `${w.shirt.name} ${w.shirt.number} (${team})`,
     w.inDraw ? draw : "",
+    next,
     w.matchdayEmails ? matchday : `Want match-day emails? Turn them on: ${prefs}`,
     `See what’s on: ${whatsOn}`,
   ]
@@ -66,6 +74,7 @@ export async function sendWelcome(memberId: Types.ObjectId, inDraw: boolean, { a
       shirt: m.shirt,
       team: { shortName: team.shortName, colors: team.colors },
       matchdayEmails: !!m.prefs?.matchday && !m.emailOptOut,
+      next: await nextMatch({ teamId: m.teamId }).catch((e) => (logFailure("next match", e), null)),
       inDraw,
     });
     result = await sendEmail({ ...mail, to: m.email, kind: "welcome", memberId, dedupeKey: `welcome:${memberId}${again ? `:${Math.floor(Date.now() / 60_000)}` : ""}` });

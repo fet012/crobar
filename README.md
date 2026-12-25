@@ -2,7 +2,7 @@
 
 The mobile web app for Crobar, the 12–12 Sports Bar in Lagos: links page, match-day sign-up with a live jersey, returning-guest check-in, match-day emails and a staff dashboard. Full scope and design: [CROBAR-BRIEF.md](CROBAR-BRIEF.md).
 
-**Current state: step 6.** The links page, the join form with the live jersey, automatic check-in for returning phones at the venue, Wi-Fi details for members, the welcome email, the email preferences page and the staff dashboard (`/admin`: members, visits, staff, downloads). No fixtures or match-day emails yet.
+**Current state: step 9.** The links page, the join form with the live jersey, automatic check-in for returning phones at the venue, Wi-Fi details for members, the welcome email, the email preferences page and the staff dashboard (`/admin`: members, visits, matches, Nights, staff, downloads). `/whats-on` shows two weeks of matches and quiet-day Nights. Fixtures come from football-data.org. Match-day emails and the Monday Nights email are built, but stay off until the business name and address are in `lib/venue.config.ts` and Resend is set up.
 
 ## Run it
 
@@ -19,7 +19,7 @@ npm run build        # production build (output: standalone, for cPanel)
 Pages to look at:
 - `/` — normal links page
 - `/?from=qr` — the version behind the QR code at the entrance (checks in a phone that has joined)
-- `/?from=qr&demo=1` — same, with a sample "next match" scoreboard strip
+- `/whats-on` — matches and Nights for the next two weeks
 - `/anything-else` — the 404 page ("Offside.")
 
 ## Stack
@@ -38,6 +38,23 @@ npm run seed:admin           # first staff account, from ADMIN_SEED_EMAIL / ADMI
 npm run db:indexes           # create indexes only (run after adding an index; production has autoIndex off)
 npm run db:check             # test the data layer on a throwaway in-memory MongoDB, no Atlas needed
 ```
+
+## Fixtures and scheduled jobs
+Fixtures need `FOOTBALL_DATA_TOKEN`. Staff can press "Update now" in `/admin` → Matches at any time. On the live site, cPanel runs three jobs (Cron Jobs), with the real value of `CRON_SECRET` typed into each command:
+
+```
+0 */3 * * *  curl -fsS -H "Authorization: Bearer <CRON_SECRET>" https://crobarlagos.com/api/cron/fixtures >> $HOME/logs/crobar-cron.log 2>&1
+*/15 * * * * curl -fsS -H "Authorization: Bearer <CRON_SECRET>" https://crobarlagos.com/api/cron/matchday >> $HOME/logs/crobar-cron.log 2>&1
+*/15 * * * 1 curl -fsS -H "Authorization: Bearer <CRON_SECRET>" https://crobarlagos.com/api/cron/nights   >> $HOME/logs/crobar-cron.log 2>&1
+```
+
+The second one sends the match-day emails: 9am Lagos time on the day (6pm the evening before for morning kick-offs), only for matches ticked "On the big screen", and never more than one email a day to the same fan. It also retries welcome emails that failed in the last day. Resend's free plan stops at 100 emails a day.
+
+The third one sends "This week at Crobar" to members who turned on "Nights and offers". It runs all Monday but only sends between 10am and 8pm Lagos time, so the server's time zone doesn't matter, and each run carries on where the last one stopped. Nobody gets it twice in a week, and nothing goes out in a week without Nights.
+
+Run `npm run db:indexes` before switching emails on: the one-a-day rule relies on an index.
+
+Create the `logs` folder in the cPanel home folder first. The competitions followed are in `lib/venue.config.ts`: check them each August, when clubs go up and down.
 
 ## The /menu/ folder
 The existing menu at `crobarlagos.com/menu/` is a static folder in `public_html`, served by Apache. The menu button links to `https://crobarlagos.com/menu` (`links.menu` in `lib/venue.config.ts`). This app must never define a `/menu` route. See brief §10 for the cutover steps.

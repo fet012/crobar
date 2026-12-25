@@ -14,7 +14,8 @@ const NAME_ARC_USABLE = 176; // px of arc that fits across the shoulders
 function nameSize(len: number) {
   if (len <= 6) return 30;
   if (len <= 9) return 26;
-  return 22;
+  if (len <= 12) return 22;
+  return Math.max(4, 264 / len); // longer nicknames print smaller, so they still fit
 }
 
 export function Jersey({
@@ -22,15 +23,18 @@ export function Jersey({
   name,
   number,
   label,
+  blank = false,
   className = "",
 }: {
   colors: JerseyColors;
   /** Already uppercased. Empty → "YOUR NAME" placeholder at 40% opacity. */
-  name: string;
+  name?: string;
   /** Empty → "12" placeholder (a nod to the 12–12). */
-  number: string;
+  number?: string;
   /** Accessible description, updated by the parent on blur (not on every keystroke). */
-  label: string;
+  label?: string;
+  /** Just the shirt, no lettering, hidden from screen readers (match posters). */
+  blank?: boolean;
   className?: string;
 }) {
   const id = useId().replace(/:/g, "");
@@ -45,7 +49,7 @@ export function Jersey({
   const fill = { transition: "fill 240ms cubic-bezier(0.2, 0.8, 0.2, 1)" } as const;
 
   return (
-    <svg viewBox="0 0 320 360" role="img" aria-label={label} className={className}>
+    <svg viewBox="0 0 320 360" {...(blank ? { "aria-hidden": true } : { role: "img", "aria-label": label })} className={className}>
       <defs>
         <clipPath id={`shirt-${id}`}>
           <path d={SHIRT} />
@@ -70,52 +74,56 @@ export function Jersey({
             <rect x="252" y="0" width="68" height="360" fill={secondary} style={fill} />
           </>
         )}
-        {numberPanel && <rect x="82" y="96" width="156" height="200" rx="12" fill={primary} style={fill} />}
+        {numberPanel && !blank && <rect x="82" y="96" width="156" height="200" rx="12" fill={primary} style={fill} />}
       </g>
 
       {/* outline and collar */}
       <path d={SHIRT} fill="none" stroke="rgba(0,0,0,.35)" strokeWidth="1.5" strokeLinejoin="round" />
       <path d={COLLAR} fill="none" stroke={secondary} strokeWidth="7" strokeLinecap="round" style={{ transition: "stroke 240ms" }} />
 
-      {/* name on the arc */}
-      <text
-        fontFamily="var(--font-graduate), Rockwell, serif"
-        fontSize={fontSize}
-        letterSpacing="0.06em"
-        fill={text}
-        stroke={secondary}
-        strokeWidth="1.5"
-        paintOrder="stroke"
-        opacity={isPlaceholderName ? 0.4 : 1}
-        style={fill}
-      >
-        <textPath
-          href={`#arc-${id}`}
-          startOffset="50%"
-          textAnchor="middle"
-          {...(fit ? { textLength: NAME_ARC_USABLE, lengthAdjust: "spacingAndGlyphs" } : {})}
-        >
-          {shownName}
-        </textPath>
-      </text>
+      {blank ? null : (
+        <>
+          {/* name on the arc */}
+          <text
+            fontFamily="var(--font-graduate), Rockwell, serif"
+            fontSize={fontSize}
+            letterSpacing="0.06em"
+            fill={text}
+            stroke={secondary}
+            strokeWidth="1.5"
+            paintOrder="stroke"
+            opacity={isPlaceholderName ? 0.4 : 1}
+            style={fill}
+          >
+            <textPath
+              href={`#arc-${id}`}
+              startOffset="50%"
+              textAnchor="middle"
+              {...(fit ? { textLength: NAME_ARC_USABLE, lengthAdjust: "spacingAndGlyphs" } : {})}
+            >
+              {shownName}
+            </textPath>
+          </text>
 
-      {/* number */}
-      <text
-        x="160"
-        y="232"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontFamily="var(--font-graduate), Rockwell, serif"
-        fontSize="120"
-        fill={text}
-        stroke={secondary}
-        strokeWidth="1.5"
-        paintOrder="stroke"
-        opacity={isPlaceholderNumber ? 0.4 : 1}
-        style={fill}
-      >
-        {shownNumber}
-      </text>
+          {/* number */}
+          <text
+            x="160"
+            y="232"
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontFamily="var(--font-graduate), Rockwell, serif"
+            fontSize="120"
+            fill={text}
+            stroke={secondary}
+            strokeWidth="1.5"
+            paintOrder="stroke"
+            opacity={isPlaceholderNumber ? 0.4 : 1}
+            style={fill}
+          >
+            {shownNumber}
+          </text>
+        </>
+      )}
     </svg>
   );
 }

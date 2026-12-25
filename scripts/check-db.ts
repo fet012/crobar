@@ -141,7 +141,7 @@ function memberData(over: Record<string, unknown> = {}) {
   ok("junk phone → null", toE164("12345") === null);
   ok("device token is 32 url-safe chars", isDeviceTokenShape(newDeviceToken()) && !isDeviceTokenShape("x".repeat(31)));
   ok("shirt name uppercased", shirtName.safeParse("o'neil").success && shirtName.parse("o'neil") === "O'NEIL");
-  ok("shirt name max 12", !shirtName.safeParse("ABCDEFGHIJKLM").success);
+  ok("shirt name: 1 letter or 30 are both fine", shirtName.safeParse("J").success && shirtName.safeParse("A".repeat(30)).success);
   ok("shirt name rejects digits", !shirtName.safeParse("ADE9").success);
   ok("shirt number coerces '12'", shirtNumber.parse("12") === 12 && !shirtNumber.safeParse("7.5").success);
   ok("email lowercased", email.parse(" Ade@Example.COM ") === "ade@example.com");

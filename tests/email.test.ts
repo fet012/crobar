@@ -5,7 +5,7 @@ import { joinSchema } from "@/lib/join";
 import { joinMember } from "@/lib/joinMember";
 import { verifyMemberToken } from "@/lib/unsubscribe";
 import { EmailSend, Member } from "@/models";
-import { fakeResend, joinBody, useTestDb } from "./testDb";
+import { fakeResend, joinBody, setBusiness, useTestDb } from "./testDb";
 
 useTestDb("email");
 afterEach(() => {
@@ -120,7 +120,9 @@ test("the same dedupeKey is sent once", async () => {
 });
 
 test("marketing needs the right tick; prize emails always go", async () => {
+  setBusiness();
   const m = await member({ marketing: true });
+  await Member.collection.updateOne({}, { $set: { createdAt: new Date(Date.now() - 864e5) } });
   const sent = fakeResend();
   expect(await sendEmail(mail(m, { kind: "matchday", dedupeKey: "a" }))).toBe("sent");
   expect(await sendEmail(mail(m, { kind: "nights", dedupeKey: "b" }))).toBe("skipped");

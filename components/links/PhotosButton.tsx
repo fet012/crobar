@@ -99,10 +99,10 @@ export function PhotosButton({ photos }: { photos: GalleryPhoto[] }) {
           <div
             ref={trackRef}
             onScroll={onScroll}
-            className="flex flex-1 snap-x snap-mandatory overflow-x-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {photos.map((p, i) => (
-              <figure key={p.src} className="flex w-full shrink-0 snap-center items-center justify-center px-0 md:px-16">
+              <figure key={p.src} className="flex h-full w-full shrink-0 snap-center flex-col items-center justify-center px-0 md:px-16">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={p.src}
@@ -111,8 +111,12 @@ export function PhotosButton({ photos }: { photos: GalleryPhoto[] }) {
                   height={p.height}
                   loading={open && Math.abs(i - index) <= 1 ? "eager" : "lazy"}
                   decoding="async"
-                  className="max-h-full w-full rounded-panel object-contain"
+                  className="min-h-0 w-full rounded-panel object-contain"
                 />
+                {/* The same words as the alt text, so screen readers skip this copy. */}
+                <figcaption aria-hidden="true" className="max-w-form shrink-0 px-5 pt-4 text-center text-body text-cream">
+                  {p.alt}
+                </figcaption>
               </figure>
             ))}
           </div>

@@ -32,6 +32,20 @@ export function formatLongDay(d: Date): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(d);
 }
 
+/** Lagos "YYYY-MM-DD" and "HH:mm" as an instant. Lagos is UTC+1 all year. */
+export const lagosTime = (date: string, time: string) => new Date(`${date}T${time}:00+01:00`);
+
+/** The date `n` days after a "YYYY-MM-DD". */
+export const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+
+/** 0 = Sunday … 6 = Saturday. */
+export const weekdayOf = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay();
+
+/** "Today", "Tomorrow" or "Sat 4 Jan". Both are Lagos "YYYY-MM-DD". */
+export function dayLabel(date: string, today: string): string {
+  return date === today ? "Today" : date === addDays(today, 1) ? "Tomorrow" : formatDay(lagosTime(date, "12:00"));
+}
+
 /** "YYYY-MM-DD" for the Lagos calendar day of an instant. */
 export function lagosDate(d: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);

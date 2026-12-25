@@ -34,9 +34,10 @@ export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
 // ---- Shirt (brief §3.3) ----
-export const SHIRT_NAME_MAX = 12;
-/** A–Z, space, hyphen, apostrophe and full stop; uppercased; 1–12 characters. */
-export const SHIRT_NAME_RE = /^[A-Z][A-Z '.-]{0,11}$/;
+/** No limit guests will meet (owner's decision): this only stops someone storing a whole page of text. */
+export const SHIRT_NAME_MAX = 120;
+/** A–Z, space, hyphen, apostrophe and full stop; uppercased; one letter is enough. */
+export const SHIRT_NAME_RE = /^[A-Z][A-Z '.-]*$/;
 export const shirtName = z
   .string()
   .transform((s) => s.toUpperCase().replace(/\s+/g, " ").trim())

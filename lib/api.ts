@@ -7,9 +7,9 @@ export function reply(body: unknown, status = 200, headers: Record<string, strin
 }
 
 /** The request body as an object, or null if it's too big, not JSON or not an object. */
-export async function readBody(req: Request): Promise<Record<string, unknown> | null> {
+export async function readBody(req: Request, max = MAX_BODY): Promise<Record<string, unknown> | null> {
   const raw = await req.text();
-  if (raw.length > MAX_BODY) return null;
+  if (raw.length > max) return null;
   try {
     const v: unknown = JSON.parse(raw);
     return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;

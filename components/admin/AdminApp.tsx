@@ -3,14 +3,16 @@
 import { useState } from "react";
 import type { PickerTeam } from "@/components/jersey/types";
 import { Logo } from "@/components/Logo";
+import { MatchesTab } from "./MatchesTab";
 import { MembersTab } from "./MembersTab";
+import { NightsTab } from "./NightsTab";
 import { StaffTab } from "./StaffTab";
 import { VisitsTab } from "./VisitsTab";
 
-const TABS = ["Members", "Visits", "Staff"] as const;
+const TABS = ["Members", "Visits", "Matches", "Nights", "Staff"] as const;
 type Tab = (typeof TABS)[number];
 
-/** Every signed-in staff member sees everything. More tabs arrive with matches, emails and the draw. */
+/** Every signed-in staff member sees everything. More tabs arrive with emails and the draw. */
 export function AdminApp({ staffName, teams }: { staffName: string; teams: PickerTeam[] }) {
   const [tab, setTab] = useState<Tab>("Members");
   // A tab loads when first opened, then stays mounted so its filters are still there on return.
@@ -31,7 +33,7 @@ export function AdminApp({ staffName, teams }: { staffName: string; teams: Picke
         <div className="hidden px-5 md:block">
           <Logo height={96} />
         </div>
-        <nav aria-label="Staff pages" className="flex gap-1 px-3 pt-3 md:mt-8 md:flex-col md:pt-0">
+        <nav aria-label="Staff pages" className="flex flex-wrap gap-1 px-3 pt-3 md:mt-8 md:flex-col md:pt-0">
           {TABS.map((t) => (
             <button
               key={t}
@@ -54,6 +56,8 @@ export function AdminApp({ staffName, teams }: { staffName: string; teams: Picke
       <main className="min-w-0 flex-1 px-4 pb-16 pt-6 md:px-8 md:pt-8">
         {panel("Members", <MembersTab teams={teams} />)}
         {panel("Visits", <VisitsTab />)}
+        {panel("Matches", <MatchesTab teamNames={teams.map((t) => t.name)} />)}
+        {panel("Nights", <NightsTab />)}
         {panel("Staff", <StaffTab />)}
       </main>
     </div>

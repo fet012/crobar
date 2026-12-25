@@ -28,6 +28,18 @@ export const venueConfig = {
     googleReview: null as string | null,
   },
 
+  /**
+   * football-data.org competitions we follow, with the names guests see. Only matches with a team on
+   * our list are kept, plus every match in `bigMatches.competitions`. ELC is here because West Ham are in the Championship in 2026/27.
+   */
+  competitions: { PL: "Premier League", PD: "La Liga", CL: "Champions League", ELC: "Championship" } as Record<string, string>,
+
+  /** Matches shown as posters: any with one of these teams (slugs), and every match in these competitions. */
+  bigMatches: {
+    teams: ["arsenal", "chelsea", "liverpool", "manchester-city", "manchester-united", "tottenham", "real-madrid", "barcelona"] as string[],
+    competitions: ["CL"] as string[],
+  },
+
   /** Social handles — Unconfirmed. Icons stay hidden until set. */
   socials: {
     instagram: null,

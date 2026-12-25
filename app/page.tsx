@@ -1,29 +1,31 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { AnnouncementPopup } from "@/components/links/AnnouncementPopup";
+import { BigGames } from "@/components/links/BigGames";
 import { LinkRow } from "@/components/links/LinkRow";
 import { PhotosButton } from "@/components/links/PhotosButton";
 import { PitchMarkings } from "@/components/links/PitchMarkings";
-import { ScoreboardStrip, type StripFixture } from "@/components/links/ScoreboardStrip";
+import { ScoreboardStrip } from "@/components/links/ScoreboardStrip";
 import { IconChat, IconMenu, IconScreen, IconStar } from "@/components/links/icons";
 import { VenueCheckIn } from "@/components/links/VenueCheckIn";
 import { WifiRow } from "@/components/links/WifiRow";
 import { GALLERY } from "@/lib/gallery";
-import { lagosDate } from "@/lib/lagos";
+import { loadNextOnScreen } from "@/lib/fixtures/onScreen";
 import { btnPrimary, linksColumn, textLink } from "@/lib/ui";
 import { venueConfig } from "@/lib/venue.config";
 
-type SearchParams = { from?: string; demo?: string };
+type SearchParams = { from?: string };
 
 /**
  * Links page. Two versions (brief §4.1 / §4.2):
  *  - `/?from=qr`  at the venue (QR at the entrance). Checks returning devices in (VenueCheckIn).
  *  - `/`          everywhere else. Never checks anyone in.
- * `?demo=1` shows a sample scoreboard strip for design review until fixtures exist (phase 7).
+ * Above the headline: the next match staff have marked "On the big screen", if any.
  */
-export default function LinksPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function LinksPage({ searchParams }: { searchParams: SearchParams }) {
   const atVenue = searchParams.from === "qr";
-  const nextFixture = searchParams.demo === "1" ? demoFixture() : null;
+  const nextFixture = await loadNextOnScreen();
   const { links } = venueConfig;
   const joinHref = atVenue ? `${links.join}?from=qr` : links.join;
 
@@ -93,6 +95,14 @@ export default function LinksPage({ searchParams }: { searchParams: SearchParams
             ) : null}
           </ul>
         </nav>
+      </div>
+
+      {/* Below the links and streamed in, so a slow database never delays or moves a button. */}
+      <Suspense fallback={null}>
+        <BigGames />
+      </Suspense>
+
+      <div className={linksColumn}>
 
         {/* Social icons render here once handles are set in venue.config.ts (all Unconfirmed). */}
 
@@ -107,15 +117,4 @@ export default function LinksPage({ searchParams }: { searchParams: SearchParams
       </div>
     </main>
   );
-}
-
-/** Sample fixture for design review only: today, 6:30pm Lagos (17:30 UTC). */
-function demoFixture(): StripFixture {
-  const day = lagosDate(new Date());
-  return {
-    home: { code: "ARS", shortName: "Arsenal", color: "#DB0007" },
-    away: { code: "CHE", shortName: "Chelsea", color: "#034694" },
-    kickoffAt: new Date(`${day}T17:30:00Z`),
-    competition: "Premier League",
-  };
 }

@@ -3,6 +3,7 @@ import { Team } from "@/models/Team";
 import { dbConnect } from "./db";
 import { currentDraw } from "./draw";
 import { TEAM_SEED } from "./teams.seed";
+import { orNull } from "./withTimeout";
 
 type Source = Pick<PickerTeam, "slug" | "name" | "shortName" | "code" | "league"> & { colors: PickerTeam["colors"] };
 
@@ -21,10 +22,7 @@ export async function loadJoinPage(): Promise<{ teams: PickerTeam[]; drawOpen: b
     ]);
     return { teams: teams.map((t) => toPicker(t as unknown as Source)), drawOpen: !!draw };
   };
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<null>((r) => (timer = setTimeout(() => r(null), 3000)));
-  const data = await Promise.race([fromDb().catch(() => null), timeout]);
-  clearTimeout(timer);
+  const data = await orNull(fromDb, 3000);
   if (data?.teams.length) return data;
   return { teams: [...TEAM_SEED].sort((a, b) => a.sort - b.sort).map(toPicker), drawOpen: false };
 }

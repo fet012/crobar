@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ScoreboardStrip } from "@/components/links/ScoreboardStrip";
 import { useRef, useState } from "react";
 import { Jersey } from "@/components/jersey/Jersey";
 import { WifiPanel } from "@/components/WifiPanel";
@@ -259,6 +260,13 @@ export function JoinForm({
             </p>
           ) : null}
 
+          {done.nextMatch ? (
+            <div className="-mx-5 mt-8">
+              <p className="mb-3 px-5 text-body text-cream/90">Next up for {done.team.shortName}</p>
+              <ScoreboardStrip label="Next up" fixture={{ ...done.nextMatch, kickoffAt: new Date(done.nextMatch.kickoffAt) }} />
+            </div>
+          ) : null}
+
           <section aria-labelledby="wifi-title" className="mt-8 rounded-panel bg-turf px-5 py-4">
             <h2 id="wifi-title" className="font-display text-[22px] font-extrabold text-cream">
               Crobar Wi-Fi
@@ -415,7 +423,7 @@ export function JoinForm({
 
           <div className="flex gap-3">
             <div className="min-w-0 flex-1">
-              <Field id={FIELD_ID.shirtName} label="Nickname" help="Up to 12 letters." error={show("shirtName")}>
+              <Field id={FIELD_ID.shirtName} label="Nickname" help="Any length. Letters only." error={show("shirtName")}>
                 <input
                   id={FIELD_ID.shirtName}
                   name="nickname"
@@ -423,7 +431,6 @@ export function JoinForm({
                   autoCapitalize="characters"
                   autoCorrect="off"
                   spellCheck={false}
-                  maxLength={12}
                   value={v.shirtName}
                   onChange={(e) => set("shirtName", cleanShirtName(e.target.value))}
                   onBlur={touch("shirtName")}

@@ -1,4 +1,5 @@
 import { Schema, type InferSchemaType } from "mongoose";
+import { SHIRT_NAME_MAX, SHIRT_NAME_RE } from "@/lib/validators";
 import { defineModel } from "./_shared";
 
 export const MAX_DEVICES = 3;
@@ -25,7 +26,7 @@ const MemberSchema = new Schema(
     phoneCountry: { type: String, required: true, uppercase: true, minlength: 2, maxlength: 2 },
     teamId: { type: Schema.Types.ObjectId, ref: "Team", required: true, index: true },
     shirt: {
-      name: { type: String, required: true, maxlength: 12, match: /^[A-Z][A-Z '.-]{0,11}$/ },
+      name: { type: String, required: true, maxlength: SHIRT_NAME_MAX, match: SHIRT_NAME_RE },
       number: { type: Number, required: true, min: 0, max: 99 },
       status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
       rejectReason: { type: String, maxlength: 200 },

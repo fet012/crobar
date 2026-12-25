@@ -13,7 +13,23 @@ const NO_COLOR = "#AEBFB2";
 
 /** Use the 3-letter code; fall back to the short name when there's no code. */
 function label(t: StripTeam) {
-  return t.code && t.code.length <= 3 ? t.code : t.shortName;
+  return t.code || t.shortName;
+}
+
+/** A 3-letter code is never cut short; a long name is. */
+const nameCls = (t: StripTeam) => (label(t).length <= 3 ? "shrink-0" : "truncate");
+
+/** `ARS v CHE` between the two team colours. Hidden from screen readers: say the full names beside it. */
+export function Versus({ home, away }: { home: StripTeam; away: StripTeam }) {
+  return (
+    <p className="flex items-center gap-2.5 font-display text-score font-extrabold tabular-nums text-cream" aria-hidden="true">
+      <span className="h-7 w-1 shrink-0" style={{ backgroundColor: home.color ?? NO_COLOR }} />
+      <span className={nameCls(home)}>{label(home)}</span>
+      <span className="px-1 text-sage">v</span>
+      <span className={nameCls(away)}>{label(away)}</span>
+      <span className="h-7 w-1 shrink-0" style={{ backgroundColor: away.color ?? NO_COLOR }} />
+    </p>
+  );
 }
 
 /**
@@ -43,13 +59,7 @@ export function ScoreboardStrip({
     >
       <div className="mx-auto flex max-w-links items-center justify-between gap-4 px-5 py-4">
         <div className="min-w-0">
-          <p className="flex items-center gap-2.5 font-display text-score font-extrabold tabular-nums text-cream" aria-hidden="true">
-            <span className="h-7 w-1 shrink-0" style={{ backgroundColor: home.color ?? NO_COLOR }} />
-            <span className="truncate">{label(home)}</span>
-            <span className="px-1 text-sage">v</span>
-            <span className="truncate">{label(away)}</span>
-            <span className="h-7 w-1 shrink-0" style={{ backgroundColor: away.color ?? NO_COLOR }} />
-          </p>
+          <Versus home={home} away={away} />
           <p className="mt-1.5 truncate text-small text-sage" aria-hidden="true">
             {competition}
           </p>

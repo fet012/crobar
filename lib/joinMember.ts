@@ -4,6 +4,7 @@ import { logFailure } from "./api";
 import { isDuplicateKey } from "./db";
 import { currentDraw, enterDraw } from "./draw";
 import { sendWelcome } from "./email/welcome";
+import { nextMatch } from "./fixtures/next";
 import { firstNameOf, type JoinData, type JoinResponse } from "./join";
 import { isWithinOpeningHours } from "./lagos";
 import { toE164 } from "./phone";
@@ -120,6 +121,9 @@ export async function joinMember(
   const matchdayEmails = !!member.prefs?.matchday && !member.emailOptOut;
   const welcome = member.welcomeEmail === "sent" ? "skipped" : await sendWelcome(member._id, entered);
 
+  // A nice extra: a failure here must not undo the sign-up.
+  const next = await nextMatch({ teamId: team._id }, now).catch((e) => (logFailure("next match", e), null));
+
   return {
     deviceToken,
     returning,
@@ -127,6 +131,7 @@ export async function joinMember(
     matchdayEmails,
     draw: draw && entered ? { endsAt: draw.endsAt.toISOString() } : null,
     welcomeEmail: welcome === "skipped" ? null : welcome,
+    nextMatch: next,
     // Never for a returning email: whoever typed it could be anyone, and the link opens that member's settings.
     preferencesPath: returning || matchdayEmails ? null : safePreferencesPath(member._id),
   };

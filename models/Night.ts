@@ -13,7 +13,10 @@ const NightSchema = new Schema(
     weekday: { type: Number, min: 0, max: 6 },
     /** Lagos "HH:mm". */
     startTime: { type: String, required: true, match: /^([01]\d|2[0-3]):[0-5]\d$/ },
+    /** Address of the photo below; its ?v= changes with the photo, so browsers can keep it for good. */
     image: { type: String, maxlength: 300 },
+    /** Square JPEG. Kept here, not in public/: files there are lost when the app is uploaded again. */
+    photo: { type: Buffer, select: false },
     active: { type: Boolean, default: true },
     quietDayOnly: { type: Boolean, default: false },
   },

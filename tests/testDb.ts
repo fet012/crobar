@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach, inject, vi } from "vitest";
 import { dbConnect } from "@/lib/db";
+import { venueConfig } from "@/lib/venue.config";
 import { ensureIndexes, seedTeams } from "@/scripts/_db";
 
 /** Connect this test file to its own throwaway database. Never touches the MONGODB_URI in .env.local. */
@@ -14,7 +15,7 @@ export function useTestDb(name: string) {
     await seedTeams();
   });
   beforeEach(async () => {
-    for (const c of ["members", "visits", "draws", "drawentries", "settings", "ratelimits", "fixtures", "emailsends", "staffusers", "exportlogs", "erasures"]) {
+    for (const c of ["members", "visits", "draws", "drawentries", "settings", "ratelimits", "fixtures", "emailsends", "staffusers", "exportlogs", "erasures", "cronruns", "nights"]) {
       await mongoose.connection.collection(c).deleteMany({});
     }
   });
@@ -63,3 +64,7 @@ export async function signIn(email = "boss@example.com") {
     });
   return { id: String(u._id), token, req };
 }
+
+/** Fill in (or clear) the business details that marketing emails need. */
+export const setBusiness = (legalEntity: string | null = "Test Bar Ltd", postalAddress: string | null = "1 Test Street, Lagos") =>
+  void Object.assign(venueConfig, { legalEntity, postalAddress });

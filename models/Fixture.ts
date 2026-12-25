@@ -18,8 +18,13 @@ const FixtureSchema = new Schema(
     awayTeamId: { type: Schema.Types.ObjectId, ref: "Team", default: null },
     homeName: { type: String, required: true, maxlength: 80 },
     awayName: { type: String, required: true, maxlength: 80 },
+    /** The feed's 3-letter codes, used for clubs that aren't in our list. */
+    homeCode: { type: String, maxlength: 3 },
+    awayCode: { type: String, maxlength: 3 },
     /** UTC instant. */
     kickoffAt: { type: Date, required: true },
+    /** The feed has a date but no kick-off time yet: never show or email kickoffAt's time. */
+    timeTbc: { type: Boolean, default: false },
     /** Derived from kickoffAt on every save. */
     lagosDate: { type: String, match: LAGOS_DATE },
     status: { type: String, enum: FIXTURE_STATUSES, default: "scheduled" },

@@ -2,14 +2,12 @@ import { z } from "zod";
 import { isBlockedShirtName } from "./jersey/blocklist";
 import { toE164 } from "./phone";
 import { TEAM_SLUGS } from "./teams.seed";
-import { requiredText } from "./validators";
+import { requiredText, SHIRT_NAME_MAX, SHIRT_NAME_RE } from "./validators";
+import type { MatchInfo } from "./fixtures/next";
 import type { WifiDetails } from "./wifi";
 
 // The join form's rules, shared by the form (instant feedback) and POST /api/join (phase 3).
 // Error copy from brief §4.3.
-
-export const SHIRT_NAME_MAX = 12;
-const SHIRT_RE = /^[A-Z][A-Z '.-]{0,11}$/;
 
 /** Uppercase and keep only shirt-legal characters, as the guest types. */
 export function cleanShirtName(raw: string): string {
@@ -41,8 +39,8 @@ export const joinSchema = z
         z
           .string()
           .min(1, "Put a nickname on your shirt.")
-          .max(SHIRT_NAME_MAX, "Up to 12 letters.")
-          .regex(SHIRT_RE, "Letters only, please (spaces, - ' and . are fine).")
+          .max(SHIRT_NAME_MAX, "That nickname is too long.")
+          .regex(SHIRT_NAME_RE, "Letters only, please (spaces, - ' and . are fine).")
           .refine((s) => !isBlockedShirtName(s), "Let’s keep it friendly. Try another name."),
       ),
     shirtNumber: z
@@ -88,6 +86,8 @@ export type JoinResponse = {
   welcomeEmail: "sent" | "failed" | null;
   /** Signed link to turn match-day emails on. Only for a brand-new member who didn't tick the box. */
   preferencesPath: string | null;
+  /** Their team's next match, if it's within the next two weeks. */
+  nextMatch: MatchInfo | null;
   wifi: WifiDetails | null;
 };
 /** `error` is ready to show; `fields` holds messages per form field. */

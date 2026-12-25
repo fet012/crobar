@@ -1,4 +1,5 @@
 // Venue photos in public/images. Add a photo: drop the file in public/images and add a line here.
+// `alt` is also the description shown under the photo.
 export type GalleryPhoto = { src: string; alt: string; width: number; height: number };
 
 export const GALLERY: GalleryPhoto[] = [

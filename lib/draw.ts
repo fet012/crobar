@@ -11,6 +11,12 @@ export async function currentDraw(now: Date) {
   return Draw.findOne({ status: "open", opensAt: { $lte: now }, endsAt: { $gt: now } }).sort({ endsAt: 1 }).lean();
 }
 
+/** True if this member has an entry in the draw that's open now. */
+export async function isInDraw(memberId: Types.ObjectId, now: Date): Promise<boolean> {
+  const draw = await currentDraw(now);
+  return !!draw && !!(await DrawEntry.exists({ drawId: draw._id, memberId }));
+}
+
 /** One entry per member and per phone, enforced by unique indexes. True if this member has an entry. */
 export async function enterDraw(drawId: Types.ObjectId, memberId: Types.ObjectId, phone: string): Promise<boolean> {
   try {
