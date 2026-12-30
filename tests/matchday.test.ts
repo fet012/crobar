@@ -58,7 +58,7 @@ test("fans of both teams get one email; other fans get none", async () => {
   expect(sent).toHaveLength(2);
   const mail = sent.find((s) => s.body.to === a.email)!.body;
   expect(mail.subject).toBe("Arsenal v Chelsea today, 6:30pm kick-off");
-  expect(mail.text).toMatch(/big screen/);
+  expect(mail.text).toMatch(/Arsenal play today at 6:30pm\. It’s on the big screen at Crobar.*we’ll be expecting you/);
   expect(mail.text).toContain("Test Bar Ltd, 1 Test Street, Lagos");
   expect(mail.html).toContain("6:30pm");
   expect(mail.headers["List-Unsubscribe"]).toBeTruthy();

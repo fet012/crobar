@@ -58,7 +58,7 @@ test("filters work and the team counts add up to everyone", async () => {
   expect((await get("source=home")).total).toBe(1);
   expect((await get("emails=on")).total).toBe(1);
   expect((await get("emails=off")).total).toBe(2);
-  expect((await get("shirt=pending")).total).toBe(3);
+  expect((await get("shirt=pending")).total).toBe(2);
   expect(JSON.stringify(all)).not.toContain("deviceTokens");
 });
 
@@ -72,7 +72,7 @@ test("pages hold 50 members", async () => {
   const { req } = await signIn();
   const one = await join();
   const { _id: _, ...rest } = one.toObject();
-  await Member.insertMany(Array.from({ length: 54 }, (_, i) => ({ ...rest, deviceTokens: [], email: `m${i}@example.com` })));
+  await Member.insertMany(Array.from({ length: 54 }, (_, i) => ({ ...rest, deviceTokens: [], email: `m${i}@example.com`, code: `ADE-9-${i + 2}` })));
   const p2 = await (await members(req("members?page=2"))).json();
   expect(p2).toMatchObject({ total: 55, pages: 2 });
   expect(p2.rows).toHaveLength(5);
@@ -184,4 +184,16 @@ test("CSV cells", () => {
   expect(csvCell("+2348031234567")).toBe("+2348031234567");
   expect(csvCell('a "b"')).toBe('"a ""b"""');
   expect(csvCell(null)).toBe("");
+});
+
+test("one member's whole visit history, newest first", async () => {
+  const { req } = await signIn();
+  const m = await join({}, new Date(Date.now() - 40 * DAY));
+  await join({}, new Date(Date.now() - 3 * DAY));
+  await logVisit(req("visits", "POST", { memberId: String(m._id) }));
+  await join({ email: "other@example.com", phone: "08099999999" });
+  const { visits: list } = await (await visits(req(`visits?memberId=${m._id}`))).json();
+  expect(list.map((v: { nth: number; method: string }) => [v.nth, v.method])).toEqual([[3, "staff"], [2, "join"], [1, "join"]]);
+  expect((await visits(req("visits?memberId=x"))).status).toBe(400);
+  expect((await visits(new Request("http://localhost/api/admin/visits?memberId=" + m._id))).status).toBe(401);
 });

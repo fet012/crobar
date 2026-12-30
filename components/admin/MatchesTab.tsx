@@ -95,7 +95,7 @@ export function MatchesTab({ teamNames }: { teamNames: string[] }) {
         </div>
       </div>
       <p className="mt-3 max-w-[620px] text-body text-line">
-        Premier League, La Liga and Championship matches with a team on our list are added automatically, and so is every Champions League match. Add cup and Super Eagles matches yourself. Fans are emailed only about matches you tick “On the big screen”, and never more than once a day. All times are Lagos time.
+        Premier League, La Liga and Championship matches with a team on our list are added automatically, and so is every Champions League match. Add cup and Super Eagles matches yourself. Fans are emailed only about matches you tick “On the big screen”, and never more than once a day.
       </p>
       <p className="mt-1 text-small text-line">
         {data ? (data.lastSync ? `Last updated: ${dateTime(data.lastSync.at)}.` : "Not updated yet. Press “Update now”.") : null}
@@ -128,7 +128,7 @@ export function MatchesTab({ teamNames }: { teamNames: string[] }) {
               <input name="date" type="date" required min={lagosDate(new Date())} defaultValue={editing?.date} className={`${aInput} mt-1`} />
             </label>
             <label className="text-small text-line">
-              Kick-off, Lagos time
+              Kick-off
               <input name="time" type="time" required defaultValue={editing ? dateTime(editing.kickoffAt).slice(-5) : undefined} className={`${aInput} mt-1`} />
             </label>
           </div>

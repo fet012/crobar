@@ -11,6 +11,8 @@ export type CheckInResponse = {
   /** "closed" = outside opening hours: greeted, but no visit. */
   visit: "logged" | "already" | "closed";
   visitCount: number;
+  /** false = joined from home and hasn't chosen a jersey yet, so offer it now they're here. */
+  jersey: boolean;
   /** Their team's match today, if there is one. */
   fixture: MatchInfo | null;
 };
@@ -33,6 +35,7 @@ export async function checkIn(
     firstName: member.firstName,
     visit: !open ? "closed" : newCount === null ? "already" : "logged",
     visitCount: newCount ?? member.visitCount ?? 0,
+    jersey: !!member.shirt?.name,
     fixture,
   };
 }

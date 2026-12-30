@@ -77,6 +77,8 @@ function memberData(over: Record<string, unknown> = {}) {
   ok("second member without devices saves (no null clash on token index)", !!(await Member.create(memberData({ teamId, email: "b@example.com", phone: "+2348031234568" })))._id);
   ok("a member must have a team", await invalid(() => Member.create(memberData({ email: "noteam@example.com" }))));
   ok("email is unique (case-insensitive)", await dup(() => Member.create(memberData({ teamId, email: "ADE@example.com" }))));
+  await Member.updateOne({ _id: m1._id }, { $set: { code: "ADE-9" } });
+  ok("a member's code is unique", await dup(() => Member.create(memberData({ teamId, email: "code@example.com", code: "ADE-9" }))));
   const hash = sha256(newDeviceToken());
   const now = new Date();
   await Member.updateOne({ _id: m1._id }, { $push: { deviceTokens: { hash, addedAt: now, lastSeenAt: now } } });

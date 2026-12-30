@@ -1,24 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import type { VisitsResponse } from "@/lib/admin/visits";
+import type { VisitRow, VisitsResponse } from "@/lib/admin/visits";
 import { aH1, aH2, aSecondary, aTd, aTh } from "@/lib/adminUi";
 import type { Range } from "@/lib/dateRange";
 import { useAdminData } from "./api";
 import { dateTime, Notice, Pager, people } from "./bits";
+import { METHOD, ordinal, VisitHistoryDialog } from "./VisitHistory";
 
 const RANGES: [Range, string][] = [["today", "Today"], ["yesterday", "Yesterday"], ["7d", "7 days"], ["30d", "30 days"], ["all", "All"]];
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const METHOD = { join: "Joined", token: "QR scan", staff: "Staff" };
-
-const ordinal = (n: number) => {
-  const suffix = { one: "st", two: "nd", few: "rd", other: "th" } as Record<string, string>;
-  return `${n}${suffix[new Intl.PluralRules("en", { type: "ordinal" }).select(n)]}`;
-};
 
 export function VisitsTab() {
   const [range, setRange] = useState<Range>("7d");
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<VisitRow | null>(null);
   const { data, error, loading, reload } = useAdminData<VisitsResponse>(`visits?range=${range}&page=${page}`);
 
   return (
@@ -75,9 +71,13 @@ export function VisitsTab() {
                 </thead>
                 <tbody className="divide-y divide-line/20">
                   {data.rows.map((v) => (
-                    <tr key={v.id}>
+                    <tr key={v.id} className="hover:bg-cream/40">
                       <td className={`${aTd} tabular-nums`}>{dateTime(v.at)}</td>
-                      <td className={`${aTd} font-medium [overflow-wrap:anywhere]`}>{v.name}</td>
+                      <td className={`${aTd} [overflow-wrap:anywhere]`}>
+                        <button type="button" onClick={() => setSelected(v)} className="min-h-[32px] text-left font-medium underline decoration-line/40 underline-offset-4 hover:decoration-pitch">
+                          {v.name}
+                        </button>
+                      </td>
                       <td className={`${aTd} hidden whitespace-nowrap font-semibold tabular-nums sm:table-cell`}>{v.phone}</td>
                       <td className={`${aTd} hidden md:table-cell`}>{v.team}</td>
                       <td className={`${aTd} whitespace-nowrap`}>{ordinal(v.nth)}</td>
@@ -95,6 +95,7 @@ export function VisitsTab() {
       ) : !error ? (
         <p className="mt-8 text-body text-line">Loading visits…</p>
       ) : null}
+      {selected ? <VisitHistoryDialog visit={selected} onClose={() => setSelected(null)} /> : null}
     </>
   );
 }

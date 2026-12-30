@@ -1,6 +1,7 @@
 import type { Types } from "mongoose";
 import { logFailure } from "../api";
 import { esc, heading, layout, paragraph } from "./layout";
+import { logEmail, reasonOf } from "./log";
 import { sendEmail } from "./send";
 
 /** Sent just before a member is removed. Never throws: a failed email must not stop the deletion. */
@@ -18,5 +19,6 @@ export async function sendDeleted(memberId: Types.ObjectId, to: string, firstNam
     });
   } catch (e) {
     logFailure("deletion email", e);
+    await logEmail("FAILED", "delete", to, `Couldn't build the email: ${reasonOf(e)}`);
   }
 }

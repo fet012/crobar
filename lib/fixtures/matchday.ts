@@ -115,7 +115,7 @@ export async function sendMatchdayEmails({
         const stillOn = await Fixture.countDocuments({ ...ON, $or: today.map((f) => ({ _id: f._id, kickoffAt: f.kickoffAt })) });
         if (stillOn !== today.length) return "skipped";
         return sendEmail({
-          ...matchdayEmail({ memberId: m._id, firstName: m.firstName, matches, now }),
+          ...matchdayEmail({ memberId: m._id, firstName: m.firstName, team: team.shortName, matches, now }),
           to: m.email,
           kind: "matchday",
           memberId: m._id,

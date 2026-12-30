@@ -7,8 +7,9 @@ import { linksColumn, textLink } from "@/lib/ui";
 import { loadWhatsOn } from "@/lib/whatsOn";
 
 export const metadata: Metadata = {
-  title: "What’s on",
-  description: "Matches and events at Crobar, Lagos, for the next two weeks.",
+  title: { absolute: "What’s on: football and events at Crobar, Lagos" },
+  description: "This matchweek’s football at Crobar, the 12–12 sports bar in Lagos: the big matches with their kick-off times, plus upcoming events.",
+  alternates: { canonical: "/whats-on" },
 };
 export const dynamic = "force-dynamic";
 

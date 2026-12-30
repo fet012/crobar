@@ -92,6 +92,10 @@ export function VenueCheckIn({ joinHref, children }: { joinHref: string; childre
               <button type="button" onClick={run} className={`${btnPrimary} mt-8`}>
                 Try again
               </button>
+            ) : !state.jersey ? (
+              <Link href={joinHref} className={`${btnPrimary} mt-8`}>
+                Win a free jersey
+              </Link>
             ) : null}
             <p className="mt-6 text-small text-sage">
               Not you?{" "}

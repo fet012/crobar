@@ -82,7 +82,7 @@ export function NightsTab() {
         </button>
       </div>
       <p className="mt-3 max-w-[620px] text-body text-line">
-        Quizzes, snooker, food offers: anything for the days without a big match. Guests see the next two weeks on the What’s on page. All times are Lagos time.
+        Quizzes, snooker, food offers: anything for the days without a big match. Guests see the next two weeks on the What’s on page.
       </p>
       {data ? (
         <p className="mt-1 max-w-[620px] text-small text-line">
@@ -251,7 +251,7 @@ function NightForm({ night, busy, onSave, onClose, onProblem }: {
           </label>
         )}
         <label className="text-small text-line">
-          Starts, Lagos time
+          Starts
           <input name="startTime" type="time" required defaultValue={night?.startTime} className={`${aInput} mt-1`} />
         </label>
       </div>

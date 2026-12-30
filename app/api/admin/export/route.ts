@@ -30,6 +30,7 @@ export const GET = staffRoute("export", async (req, staff) => {
     const when = (d?: Date | null) => (d ? formatDateTime(d) : "");
     const columns: [string, number, (m: (typeof members)[number]) => string | number][] = [
       ["Name", 26, (m) => m.fullName],
+      ["Crobar code", 16, (m) => m.code ?? ""],
       ["Email", 30, (m) => m.email],
       ["Phone", 18, (m) => m.phone],
       ["Team", 20, (m) => m.team],

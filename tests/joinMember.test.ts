@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { joinSchema } from "@/lib/join";
-import { joinMember } from "@/lib/joinMember";
+import { joinMember, NotThisMemberError } from "@/lib/joinMember";
 import { isDeviceTokenShape, sha256 } from "@/lib/tokens";
 import { Draw, DrawEntry, Member, Settings, Team, Visit } from "@/models";
 import { joinBody, useTestDb } from "./testDb";
@@ -47,7 +47,7 @@ test("the optional box turns on match-day emails only", async () => {
 test("same email again updates shirt and team but never contact details", async () => {
   await join();
   await Member.updateOne({}, { $set: { "shirt.status": "approved", "shirt.reviewedAt": NOW } });
-  const r = await join({ email: "ADE@example.com", fullName: "Eve X", phone: "08099999999", shirtName: "KING", teamSlug: "chelsea" });
+  const r = await join({ email: "ADE@example.com", fullName: "Eve X", phone: "+234 803 123 4567", shirtName: "KING", teamSlug: "chelsea" });
   expect(r).toMatchObject({ returning: true, firstName: "Eve" }); // the typed name: never reveal the stored one
   expect(await Member.countDocuments()).toBe(1);
   const m = (await Member.findOne())!;
@@ -135,4 +135,23 @@ test("a second email with the same phone joins but isn't told it's in the draw",
 test("a draw past its end date takes no entries", async () => {
   await openDraw();
   expect((await join({}, { now: new Date(+NOW + 2 * DAY) })).draw).toBeNull();
+});
+
+test.each(["qr", "home"])("someone else's email with the wrong phone (%s): refused, and nothing changes", async (from) => {
+  await openDraw();
+  await join({ from: "home" });
+  const before = await Member.findOne().lean();
+  const { deviceToken: stranger } = await join({ email: "stranger@example.com", phone: "08099999999" });
+  const [visits, entries] = [await Visit.countDocuments(), await DrawEntry.countDocuments()];
+  const attempt = { from, phone: "08099999999", teamSlug: "chelsea", shirtName: "KING", marketing: true };
+  await expect(join(attempt)).rejects.toBeInstanceOf(NotThisMemberError);
+  await expect(join(attempt, { deviceToken: stranger })).rejects.toBeInstanceOf(NotThisMemberError); // signed in, but as someone else
+  expect(await Member.findOne({ email: "ade@example.com" }).lean()).toEqual(before);
+  expect([await Visit.countDocuments(), await DrawEntry.countDocuments()]).toEqual([visits, entries]);
+});
+
+test("a member with a new number can still use their own signed-in phone, and the stored number stays", async () => {
+  const { deviceToken } = await join();
+  expect(await join({ phone: "08099999999", teamSlug: "chelsea" }, { deviceToken })).toMatchObject({ returning: true, deviceToken });
+  expect((await Member.findOne())!.phone).toBe("+2348031234567");
 });

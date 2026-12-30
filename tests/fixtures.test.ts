@@ -6,7 +6,8 @@ import { syncFixtures } from "@/lib/fixtures/sync";
 import { joinSchema } from "@/lib/join";
 import { joinMember } from "@/lib/joinMember";
 import { lagosDate } from "@/lib/lagos";
-import { mainMatches, weekendOf } from "@/lib/mainMatches";
+import { mainMatches } from "@/lib/mainMatches";
+import { roundEnds, roundLabel } from "@/lib/rounds";
 import { getWhatsOn, type WhatsOnMatch } from "@/lib/whatsOn";
 import { CronRun, Fixture, Member, Team } from "@/models";
 import { fakeResend, joinBody, useTestDb } from "./testDb";
@@ -266,23 +267,102 @@ test("a nickname can be 1 letter or very long", async () => {
   }
 });
 
-test("the weekend runs Friday to Sunday", () => {
-  const w = { from: "2027-01-08", to: "2027-01-10" };
-  for (const d of ["2027-01-04", "2027-01-08", "2027-01-09", "2027-01-10"]) expect(weekendOf(d)).toEqual(w);
-  expect(weekendOf("2027-01-11").to).toBe("2027-01-17");
+/** What guests see at `now`: posters by matchweek, and what's behind "See more". */
+const onSite = async (now: Date) => {
+  const { matches, today } = await getWhatsOn(now);
+  const main = mainMatches(matches, today);
+  const name = (m: WhatsOnMatch) => `${m.home.shortName} v ${m.away.shortName}`;
+  return { rounds: Object.fromEntries(main.rounds.map((r) => [r.title, r.matches.map(name)])), others: main.others.map(name) };
+};
+const [TOT, BHA, EVE, MCI] = [team(73, "Tottenham Hotspur FC"), team(397, "Brighton & Hove Albion FC"), team(62, "Everton FC"), team(65, "Manchester City FC")];
+const NEW = team(67, "Newcastle United FC");
+const pl = (id: number, matchday: number, utcDate: string, homeTeam: unknown, awayTeam: unknown, over = {}) =>
+  raw({ id, matchday, stage: "REGULAR_SEASON", utcDate, homeTeam, awayTeam, ...over });
+const week18 = [
+  pl(1, 18, "2026-12-29T19:30:00Z", TOT, BHA),
+  pl(2, 18, "2026-12-29T20:15:00Z", EVE, MCI),
+  pl(3, 18, "2026-12-30T19:30:00Z", FUL, ARS),
+  pl(4, 18, "2026-12-30T19:30:00Z", NEW, BHA),
+];
+const week19 = [
+  pl(5, 19, "2027-01-01T20:00:00Z", FUL, EVE),
+  pl(6, 19, "2027-01-02T15:00:00Z", ARS, BHA),
+  pl(7, 19, "2027-01-03T16:30:00Z", MCI, TOT),
+];
+
+test("one matchweek at a time: midweek games show (29 Dec 2026 was missed), the next week waits its turn", async () => {
+  fakeFeed([...week18, ...week19]);
+  await syncFixtures(new Date("2026-12-29T18:00:00Z"));
+  expect(await onSite(new Date("2026-12-29T18:00:00Z"))).toEqual({
+    rounds: { "Premier League, Matchweek 18": ["Tottenham v Brighton & Hove Albion", "Everton v Man City", "Fulham v Arsenal"] },
+    others: ["Newcastle v Brighton & Hove Albion"],
+  });
+  // Only the last games of the week are left: still matchweek 18, even though few remain.
+  expect(Object.keys((await onSite(new Date("2026-12-30T20:00:00Z"))).rounds)).toEqual(["Premier League, Matchweek 18"]);
+  // Two hours after the last kick-off, the next one drops.
+  expect(await onSite(new Date("2026-12-30T21:31:00Z"))).toEqual({
+    rounds: { "Premier League, Matchweek 19": ["Arsenal v Brighton & Hove Albion", "Man City v Tottenham"] },
+    others: ["Fulham v Everton"],
+  });
 });
 
-test("main matches: at most 6 this weekend, headline teams first, in kick-off order; else the next few", () => {
-  const m = (id: string, date: string, teams: string[], over = {}) => ({ id, date, teams, big: true, showing: false, ...over }) as WhatsOnMatch;
-  const sat = "2027-01-09";
-  const all = [
-    m("midweek", "2027-01-06", ["arsenal"]),
-    m("city", sat, ["manchester-city"]), m("spurs", sat, ["tottenham"]), m("pool", sat, ["liverpool"]),
-    m("villa", sat, ["aston-villa"], { big: false }), m("ticked", sat, ["everton"], { big: false, showing: true }),
-    m("ars", sat, ["arsenal"]), m("mun", sat, ["manchester-united"]), m("che", sat, ["chelsea"]), m("rma", sat, ["real-madrid"]), m("bar", "2027-01-10", ["barcelona"]),
-  ];
-  const ids = (list: WhatsOnMatch[]) => mainMatches(list, "2027-01-04").matches.map((x) => x.id);
-  expect(ids(all)).toEqual(["ticked", "ars", "mun", "che", "rma", "bar"]);
-  expect(mainMatches(all.slice(0, 1), "2027-01-04")).toMatchObject({ weekend: false, matches: [{ id: "midweek" }] });
-  expect(ids([])).toEqual([]);
+test("a match moved from another matchweek is never hidden and never takes over", async () => {
+  // Matchweek 30's game, brought forward to the night before matchweek 19.
+  fakeFeed([...week19, pl(9, 30, "2026-12-31T19:30:00Z", ARS, TOT)]);
+  await syncFixtures(new Date("2026-12-31T10:00:00Z"));
+  expect((await onSite(new Date("2026-12-31T10:00:00Z"))).rounds).toEqual({
+    "Premier League, Matchweek 19": ["Arsenal v Tottenham", "Arsenal v Brighton & Hove Albion", "Man City v Tottenham"],
+  });
+});
+
+test("the Champions League has its own matchday, and a hand-added cup match shows too", async () => {
+  const cl = { competition: { code: "CL", name: "UEFA Champions League" }, stage: "LEAGUE_STAGE" };
+  const [bay, psg] = [team(5, "FC Bayern München"), team(524, "Paris Saint-Germain FC")];
+  const day = (id: number, matchday: number, date: string, home: unknown, away: unknown) => raw({ ...cl, id, matchday, utcDate: `${date}T20:00:00Z`, homeTeam: home, awayTeam: away });
+  const now = new Date("2027-01-18T10:00:00Z");
+  fakeFeed([
+    day(1, 7, "2027-01-19", ARS, bay), day(2, 7, "2027-01-20", psg, bay), day(3, 7, "2027-01-20", CHE, psg),
+    day(4, 8, "2027-01-27", ARS, psg), day(5, 8, "2027-01-27", CHE, bay), day(6, 8, "2027-01-27", TOT, bay),
+  ]);
+  await syncFixtures(now);
+  await manual({ competition: { name: "FA Cup" }, homeTeamId: (await Team.findOne({ slug: "arsenal" }))!._id, kickoffAt: new Date("2027-01-23T15:00:00Z") });
+  const seen = await onSite(now);
+  expect(Object.keys(seen.rounds)).toEqual(["Champions League, Matchday 7", "FA Cup"]);
+  expect(seen.rounds["Champions League, Matchday 7"]).toHaveLength(2);
+  expect(seen.others).toHaveLength(1);
+});
+
+test("round names, and two legs a week apart are separate rounds", () => {
+  expect(roundLabel("PL", { stage: "REGULAR_SEASON", matchday: 18 })).toBe("Matchweek 18");
+  expect(roundLabel("CL", { stage: "QUARTER_FINALS", matchday: 1 })).toBe("Quarter-finals");
+  expect(roundLabel(undefined, undefined)).toBeNull();
+  const leg = (d: string) => ({ competition: { name: "Champions League" }, round: { stage: "SEMI_FINALS" }, kickoffAt: new Date(d) });
+  const legs = [leg("2027-04-27T19:00:00Z"), leg("2027-04-28T19:00:00Z"), leg("2027-05-04T19:00:00Z"), leg("2027-05-05T19:00:00Z")];
+  expect(roundEnds(legs, new Date("2027-04-27T10:00:00Z")).get("champions league")).toBe(+legs[1].kickoffAt);
+  expect(roundEnds(legs, new Date("2027-04-29T10:00:00Z")).get("champions league")).toBe(+legs[3].kickoffAt);
+});
+
+test("a sync fills in the matchweek of matches stored before matchweeks existed", async () => {
+  fakeFeed(week18);
+  const now = new Date("2026-12-29T18:00:00Z");
+  await syncFixtures(now);
+  await Fixture.updateMany({}, { $unset: { round: 1 } });
+  expect((await syncFixtures(now)).updated).toBe(4);
+  expect((await syncFixtures(now)).updated).toBe(0);
+  expect((await Fixture.findOne())!.round).toMatchObject({ stage: "REGULAR_SEASON", matchday: 18 });
+});
+
+test("Real Madrid and Barcelona always come first, then the soonest", () => {
+  const m = (id: string, competition: string, teams: string[], date: string) =>
+    ({ id, competition, teams, date, kickoffAt: `${date}T19:30:00Z`, big: true, showing: false, current: true, round: null }) as unknown as WhatsOnMatch;
+  const { rounds } = mainMatches(
+    [
+      m("spurs", "Premier League", ["tottenham"], "2026-12-29"),
+      m("ars-cl", "Champions League", ["arsenal"], "2026-12-30"),
+      m("rma-cl", "Champions League", ["real-madrid"], "2026-12-31"),
+      m("barca", "La Liga", ["barcelona"], "2027-01-02"),
+    ],
+    "2026-12-29",
+  );
+  expect(rounds.map((r) => r.matches.map((x) => x.id))).toEqual([["rma-cl", "ars-cl"], ["barca"], ["spurs"]]);
 });

@@ -28,6 +28,10 @@ export const button = (href: string, label: string) =>
 export const shirtBlock = (shirt: { name: string; number: number }, colors: { primary: string; text: string }) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr><td align="center" bgcolor="${esc(colors.primary)}" style="width:200px;padding:24px 16px;border-radius:4px;border:1px solid #2D5641;font-family:Rockwell,Georgia,serif;font-weight:bold;color:${esc(colors.text)}"><div style="font-size:22px;line-height:1.2;letter-spacing:1px">${esc(shirt.name)}</div><div style="font-size:56px;line-height:1.1">${shirt.number}</div></td></tr></table>`;
 
+/** The member's own code, in a small bordered card. */
+export const codeBlock = (code: string, note: string) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr><td bgcolor="#11382A" style="padding:16px 20px;border-radius:4px;border:1px solid #2D5641;font-family:${BODY};font-size:16px;line-height:1.5;color:#F4EBD6">Your Crobar code<div style="font-family:${DISPLAY};font-size:32px;line-height:1.3;font-weight:800;color:#D9A441">${esc(code)}</div>${esc(note)}</td></tr></table>`;
+
 /** Wraps the content with the logo and the footer every email needs. Returns matching HTML and plain text. */
 export function layout(o: { /** null = no preferences links (the member is being deleted). */ memberId: unknown; preheader: string; html: string; text: string }): { html: string; text: string } {
   const prefs = o.memberId ? appUrl() + preferencesPath(o.memberId) : null;

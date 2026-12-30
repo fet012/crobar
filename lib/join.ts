@@ -45,17 +45,25 @@ export const joinSchema = z
           .max(SHIRT_NAME_MAX, "That nickname is too long.")
           .regex(SHIRT_NAME_RE, "Letters only, please (spaces, - ' and . are fine).")
           .refine((s) => !isBlockedShirtName(s), "Let’s keep it friendly. Try another name."),
-      ),
+      )
+      .optional(),
     shirtNumber: z
       .string()
       .trim()
       .regex(/^\d{1,2}$/, "Pick a number from 0 to 99.")
-      .transform(Number),
+      .transform(Number)
+      .optional(),
     age18: z.literal(true, { errorMap: () => ({ message: "You need to be 18 or older to join." }) }),
-    /** Optional "Tell me when my team plays" box = consent to match-day emails. */
+    /** "Tell me when my team plays" box = consent to match-day emails. Optional at Crobar; it's the whole point of joining from home. */
     marketing: z.boolean().default(false),
   })
   .superRefine((v, ctx) => {
+    if (v.from === "qr") {
+      if (v.shirtName === undefined) ctx.addIssue({ code: "custom", path: ["shirtName"], message: "Put a nickname on your shirt." });
+      if (v.shirtNumber === undefined) ctx.addIssue({ code: "custom", path: ["shirtNumber"], message: "Pick a number from 0 to 99." });
+    } else if (!v.marketing) {
+      ctx.addIssue({ code: "custom", path: ["marketing"], message: "Tick this so we can email you when your team plays." });
+    }
     if (!toE164(v.phone, v.phoneCountry)) {
       ctx.addIssue({ code: "custom", path: ["phone"], message: "That number doesn’t look right. Try 0803 123 4567." });
     }
@@ -81,6 +89,8 @@ export type JoinResponse = {
   deviceToken: string;
   /** This email had already joined: signed in on this device, shirt and team updated. */
   returning: boolean;
+  /** Their own code, "ADE-9". null when joining from home, and for a known email on a new device: whoever typed it could be anyone. */
+  code: string | null;
   firstName: string;
   matchdayEmails: boolean;
   /** Set only when this member really has an entry in the open draw. */
@@ -96,4 +106,6 @@ export type JoinResponse = {
 /** `error` is ready to show; `fields` holds messages per form field. */
 export type JoinErrorResponse = { error?: string; fields?: Partial<Record<JoinField, string>> };
 
+/** Says nothing about which detail didn't match, or whose it is. */
+export const JOIN_MISMATCH = "We couldn’t sign you up with those details. Joined before? Use the same email and phone number, or ask our staff.";
 export const JOIN_SERVER_ERROR = "Something went wrong on our side. Tap Join again.";

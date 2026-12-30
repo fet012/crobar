@@ -28,7 +28,7 @@ Next.js 14 (App Router, TypeScript), Tailwind CSS 3, fonts self-hosted through `
 ## Environment
 Copy `.env.example` to `.env.local` and fill in what the current phase needs. Joining needs `MONGODB_URI` (a MongoDB Atlas database used only by Crobar) with the teams seeded. `WIFI_NAME` and `WIFI_PASSWORD` are optional: without them, new members are told to ask the staff.
 
-Email needs `RESEND_API_KEY`, `EMAIL_FROM` (an address on a domain verified in Resend), `EMAIL_REPLY_TO`, `APP_URL` and `UNSUBSCRIBE_SECRET` (a long random value; changing it breaks the links in emails already sent). `APP_URL` and `UNSUBSCRIBE_SECRET` are required in production. Without the Resend values, joining still works and the failure is recorded in the `emailsends` collection.
+Email needs `RESEND_API_KEY`, `EMAIL_FROM` (an address on a domain verified in Resend), `EMAIL_REPLY_TO`, `APP_URL` and `UNSUBSCRIBE_SECRET` (a long random value; changing it breaks the links in emails already sent). `UNSUBSCRIBE_SECRET` is required in production; without `APP_URL` the live address is used. Every email sent or failed is written to `email.log`, next to `server.js`, with the reason and a masked address. Without the Resend values, joining still works and the failure is recorded in the `emailsends` collection.
 
 ## Database
 ```bash
@@ -40,13 +40,16 @@ npm run db:check             # test the data layer on a throwaway in-memory Mong
 ```
 
 ## Fixtures and scheduled jobs
-Fixtures need `FOOTBALL_DATA_TOKEN`. Staff can press "Update now" in `/admin` → Matches at any time. On the live site, cPanel runs three jobs (Cron Jobs), with the real value of `CRON_SECRET` typed into each command:
+Fixtures need `FOOTBALL_DATA_TOKEN`. Staff can press "Update now" in `/admin` → Matches at any time. On the live site, cPanel runs four jobs (Cron Jobs), with the real value of `CRON_SECRET` typed into each command:
 
 ```
 0 */3 * * *  curl -fsS -H "Authorization: Bearer <CRON_SECRET>" https://crobarlagos.com/api/cron/fixtures >> $HOME/logs/crobar-cron.log 2>&1
 */15 * * * * curl -fsS -H "Authorization: Bearer <CRON_SECRET>" https://crobarlagos.com/api/cron/matchday >> $HOME/logs/crobar-cron.log 2>&1
 */15 * * * 1 curl -fsS -H "Authorization: Bearer <CRON_SECRET>" https://crobarlagos.com/api/cron/nights   >> $HOME/logs/crobar-cron.log 2>&1
+*/2 * * * *  curl -fsS -m 30 https://crobarlagos.com/api/health > /dev/null 2>&1
 ```
+
+The last one needs no secret. It keeps the host from putting the app to sleep, and answers 503 if the database can't be reached.
 
 The second one sends the match-day emails: 9am Lagos time on the day (6pm the evening before for morning kick-offs), only for matches ticked "On the big screen", and never more than one email a day to the same fan. It also retries welcome emails that failed in the last day. Resend's free plan stops at 100 emails a day.
 

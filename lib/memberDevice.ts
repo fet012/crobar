@@ -7,6 +7,6 @@ export async function memberByDevice(token: unknown, now = new Date()) {
   return Member.findOneAndUpdate(
     { "deviceTokens.hash": sha256(token) },
     { $set: { "deviceTokens.$.lastSeenAt": now } },
-    { new: true, projection: { firstName: 1, teamId: 1, visitCount: 1 } },
+    { new: true, projection: { firstName: 1, teamId: 1, visitCount: 1, "shirt.name": 1 } },
   ).lean();
 }

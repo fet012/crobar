@@ -9,6 +9,7 @@ export type FeedTeam = { id: number; fullName: string; name: string; code?: stri
 export type FeedFixture = {
   externalId: string;
   competition: { code: string; name: string };
+  round: { stage?: string; matchday?: number };
   home: FeedTeam;
   away: FeedTeam;
   kickoffAt: Date;
@@ -28,6 +29,8 @@ const matchSchema = z.object({
   id: z.number(),
   utcDate: z.string().datetime(),
   status: z.string(),
+  stage: z.string().nullish(),
+  matchday: z.number().nullish(),
   competition: z.object({ code: z.string(), name: z.string() }),
   homeTeam: team,
   awayTeam: team,
@@ -54,10 +57,11 @@ async function get(params: Record<string, string>): Promise<FeedFixture[]> {
     // Cup rounds that aren't drawn yet have no teams: skip them.
     const p = matchSchema.safeParse(m);
     if (!p.success) return [];
-    const { id, utcDate, status, competition: c, homeTeam, awayTeam } = p.data;
+    const { id, utcDate, status, stage, matchday, competition: c, homeTeam, awayTeam } = p.data;
     return {
       externalId: `fd:${id}`,
       competition: { code: c.code, name: venueConfig.competitions[c.code] ?? c.name },
+      round: { stage: stage?.slice(0, 40), matchday: matchday ?? undefined },
       home: homeTeam,
       away: awayTeam,
       kickoffAt: new Date(utcDate),

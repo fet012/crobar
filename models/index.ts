@@ -8,7 +8,6 @@ export { Night } from "./Night";
 export { Draw } from "./Draw";
 export { DrawEntry } from "./DrawEntry";
 export { DrawResult } from "./DrawResult";
-export { Review } from "./Review";
 export { StaffUser } from "./StaffUser";
 export { RateLimit } from "./RateLimit";
 export { Settings } from "./Settings";

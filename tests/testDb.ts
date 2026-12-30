@@ -32,7 +32,7 @@ export const joinBody = (over: Record<string, unknown> = {}) => ({
   shirtName: "ADE",
   shirtNumber: "9",
   age18: true,
-  marketing: false,
+  marketing: over.from === "home", // joining from home is only for match-day emails
   ...over,
 });
 

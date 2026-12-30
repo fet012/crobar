@@ -11,7 +11,7 @@ import { LinkRow } from "./LinkRow";
 type State = "loading" | "error" | { wifi: WifiDetails | null };
 
 /**
- * "Free Wi-Fi" row. Members get a bottom sheet with the details; everyone else is sent to join.
+ * "Free Wi-Fi" row, only on `/?from=qr`. Members get a bottom sheet with the details; everyone else is sent to join.
  * Native <dialog> + showModal(): focus trap, Esc to close, focus returns to the row.
  */
 export function WifiRow({ joinHref }: { joinHref: string }) {

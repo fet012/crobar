@@ -4,7 +4,7 @@ import { defineModel } from "./_shared";
 // Every export writes an audit line (brief §8).
 const ExportLogSchema = new Schema({
   by: { type: Schema.Types.ObjectId, ref: "StaffUser", required: true },
-  kind: { type: String, enum: ["members", "visits", "reviews"], required: true },
+  kind: { type: String, enum: ["members", "visits"], required: true },
   rows: { type: Number, required: true, min: 0 },
   at: { type: Date, required: true },
 });

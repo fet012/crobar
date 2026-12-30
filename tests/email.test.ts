@@ -1,5 +1,8 @@
 import mongoose from "mongoose";
-import { afterEach, expect, test, vi } from "vitest";
+import { readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join as path } from "node:path";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { sendEmail } from "@/lib/email/send";
 import { joinSchema } from "@/lib/join";
 import { joinMember } from "@/lib/joinMember";
@@ -8,6 +11,10 @@ import { EmailSend, Member } from "@/models";
 import { fakeResend, joinBody, setBusiness, useTestDb } from "./testDb";
 
 useTestDb("email");
+const LOG = path(tmpdir(), `crobar-email-test-${process.pid}.log`);
+const log = () => readFile(LOG, "utf8").catch(() => "");
+beforeEach(() => void vi.stubEnv("EMAIL_LOG_FILE", LOG));
+afterEach(() => Promise.all([rm(LOG, { force: true, recursive: true }), rm(`${LOG}.old`, { force: true })]));
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -132,7 +139,7 @@ test("marketing needs the right tick; prize emails always go", async () => {
   expect(sent).toHaveLength(2);
 });
 
-test("in production a missing APP_URL or secret is an error, but joining survives it", async () => {
+test("in production a missing secret is an error, but joining survives it", async () => {
   fakeResend();
   vi.stubEnv("NODE_ENV", "production");
   vi.stubEnv("APP_URL", "");
@@ -140,4 +147,50 @@ test("in production a missing APP_URL or secret is an error, but joining survive
   vi.stubEnv("SESSION_SECRET", "");
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   expect(await join()).toMatchObject({ welcomeEmail: "failed", preferencesPath: null });
+});
+
+test("live site without APP_URL: the email still goes out, with links to the real address", async () => {
+  const sent = fakeResend();
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("APP_URL", "");
+  vi.stubEnv("UNSUBSCRIBE_SECRET", "s");
+  expect(await join()).toMatchObject({ welcomeEmail: "sent" });
+  expect(sent[0].body.text).toContain("https://crobarlagos.com/whats-on");
+});
+
+test("email.log: sent and failed, with the reason and a masked address", async () => {
+  fakeResend();
+  await join();
+  fakeResend(() => Response.json({ name: "validation_error", message: "The domain is not verified: bola@example.com", statusCode: 403 }, { status: 403 }));
+  await join({ email: "bola@example.com", phone: "08099999999" });
+  const text = await log();
+  expect(text).toMatch(/^\d+ \w+ \d{4}, \d\d:\d\d \| SENT \| welcome \| a\*\*\*@example\.com \| Resend id re_123$/m);
+  expect(text).toMatch(/\| FAILED \| welcome \| b\*\*\*@example\.com \| validation_error: The domain is not verified: \[address\]$/m);
+  expect(text).not.toMatch(/ade@|bola@|re_test/);
+});
+
+test("email.log names missing settings, and failures before sending", async () => {
+  vi.stubEnv("RESEND_API_KEY", "");
+  vi.stubEnv("EMAIL_FROM", "");
+  await join();
+  expect(await log()).toMatch(/FAILED .* is not set \| \(missing settings: RESEND_API_KEY, EMAIL_FROM/);
+  fakeResend();
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("UNSUBSCRIBE_SECRET", "");
+  vi.stubEnv("SESSION_SECRET", "");
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await join({ email: "b@example.com", phone: "08099999999" });
+  expect(await log()).toMatch(/Couldn't build the email: UNSUBSCRIBE_SECRET is not set/);
+});
+
+test("a log that can't be written never stops an email, and a big one starts afresh", async () => {
+  fakeResend();
+  const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  vi.stubEnv("EMAIL_LOG_FILE", path(LOG, "no", "such", "folder"));
+  expect(await join()).toMatchObject({ welcomeEmail: "sent" });
+  expect(quiet).toHaveBeenCalled();
+  vi.stubEnv("EMAIL_LOG_FILE", LOG);
+  await writeFile(LOG, "x".repeat(1_000_001));
+  await join({ email: "b@example.com", phone: "08099999999" });
+  expect((await log()).length).toBeLessThan(500);
 });

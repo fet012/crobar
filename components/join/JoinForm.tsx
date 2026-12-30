@@ -48,7 +48,7 @@ const EMPTY: Values = {
 };
 
 /** Visual order, so focus goes to the first invalid field. */
-const ORDER: JoinField[] = ["fullName", "email", "phone", "teamSlug", "shirtName", "shirtNumber", "age18"];
+const ORDER: JoinField[] = ["fullName", "email", "phone", "teamSlug", "shirtName", "shirtNumber", "age18", "marketing"];
 const FIELD_ID: Record<JoinField, string> = {
   fullName: "j-name",
   email: "j-email",
@@ -80,6 +80,8 @@ export function JoinForm({
   from: "qr" | "home";
   countries: CountryOption[];
 }) {
+  /** The normal link: match-day alerts only. No jersey, code or Wi-Fi, which are for guests at Crobar. */
+  const alertsOnly = from === "home";
   const [v, setV] = useState<Values>(EMPTY);
   const [touched, setTouched] = useState<Partial<Record<JoinField, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -106,7 +108,8 @@ export function JoinForm({
   // Updated on blur and on team change, not on every keystroke (brief §3.3).
   const [jerseyLabel, setJerseyLabel] = useState(() => describe(EMPTY));
 
-  const parsed = joinSchema.safeParse({ ...v, from });
+  const data = { ...v, from, ...(alertsOnly ? { shirtName: undefined, shirtNumber: undefined } : {}) };
+  const parsed = joinSchema.safeParse(data);
   const errors = parsed.success ? {} : fieldErrors(parsed.error);
   const show = (f: JoinField) => (submitted || touched[f] ? (errors[f] ?? serverErrors[f]) : undefined);
 
@@ -164,7 +167,7 @@ export function JoinForm({
       const res = await fetch("/api/join", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...v, from, deviceToken: readDeviceToken() }),
+        body: JSON.stringify({ ...data, deviceToken: readDeviceToken() }),
       });
       if (res.ok) {
         const joined = (await res.json()) as JoinResponse;
@@ -227,7 +230,7 @@ export function JoinForm({
       </svg>
       <div className="relative flex h-full items-center justify-center py-3">
         <div key={`${settleKey}-${done ? "done" : "form"}`} className={`h-full ${done ? "animate-jersey-stamp" : settleKey ? "animate-jersey-settle" : ""}`}>
-          <Jersey colors={colors} name={v.shirtName} number={v.shirtNumber} label={jerseyLabel} className="h-full w-auto" />
+          <Jersey blank={alertsOnly} colors={colors} name={v.shirtName} number={v.shirtNumber} label={jerseyLabel} className="h-full w-auto" />
         </div>
       </div>
     </div>
@@ -242,13 +245,24 @@ export function JoinForm({
             {done.returning ? `Good to see you again, ${done.firstName}.` : `You’re in, ${done.firstName}.`}
           </h1>
           <p className="mt-4 text-body-l text-cream/90">
-            {done.returning ? "You’re already in the squad. We’ve updated your shirt." : "Welcome to the Crobar squad."}
+            {done.returning ? "You’re already in the squad. We’ve updated your " + (alertsOnly ? "team." : "shirt.") : "Welcome to the Crobar squad."}
             {done.welcomeEmail === "sent" ? (
               <span className="break-words"> Check your inbox: we’ve sent your welcome email to {v.email.trim()}.</span>
             ) : done.welcomeEmail === "failed" ? (
               " Your welcome email is running late. You’re signed up all the same."
             ) : null}
           </p>
+          {done.code ? (
+            <section aria-labelledby="code-title" className="mt-6 rounded-panel bg-turf px-5 py-4">
+              <h2 id="code-title" className="text-body font-medium text-cream">
+                Your Crobar code
+              </h2>
+              <p className="mt-1 font-display text-h1 font-extrabold tabular-nums text-gold [overflow-wrap:anywhere]">{done.code}</p>
+              <p className="mt-1 text-body text-cream/90">Keep it safe. We’ll let you know about the jersey.</p>
+            </section>
+          ) : alertsOnly ? null : (
+            <p className="mt-3 text-body text-sage">Forgotten your Crobar code? Ask any of our staff.</p>
+          )}
           {done.draw ? (
             <p className="mt-3 text-body-l text-cream/90">
               You’re in the draw for a free customised jersey with your nickname on it. Winner announced{" "}
@@ -264,6 +278,10 @@ export function JoinForm({
                 Turn on match-day emails
               </a>
             </p>
+          ) : alertsOnly ? (
+            <p className="mt-3 text-body text-cream/90">
+              We couldn’t switch your emails on from here. Use the “Change team or emails” link in any email from us.
+            </p>
           ) : null}
 
           {done.nextMatch ? (
@@ -273,12 +291,14 @@ export function JoinForm({
             </div>
           ) : null}
 
-          <section aria-labelledby="wifi-title" className="mt-8 rounded-panel bg-turf px-5 py-4">
-            <h2 id="wifi-title" className="font-display text-[22px] font-extrabold text-cream">
-              Crobar Wi-Fi
-            </h2>
-            <WifiPanel wifi={done.wifi} />
-          </section>
+          {alertsOnly ? null : (
+            <section aria-labelledby="wifi-title" className="mt-8 rounded-panel bg-turf px-5 py-4">
+              <h2 id="wifi-title" className="font-display text-[22px] font-extrabold text-cream">
+                Crobar Wi-Fi
+              </h2>
+              <WifiPanel wifi={done.wifi} />
+            </section>
+          )}
 
           <Link href="/whats-on" className={`${btnPrimary} mt-8`}>
             See what’s on
@@ -307,9 +327,11 @@ export function JoinForm({
         aria-labelledby="join-title"
       >
         <h1 id="join-title" className="font-display text-h1 font-extrabold text-cream md:text-[50px]">
-          Join the Crobar squad.
+          {alertsOnly ? "Get match-day alerts." : "Join the Crobar squad."}
         </h1>
-        <p className="mt-3 text-body-l text-cream/90">Takes about a minute.</p>
+        <p className="mt-3 text-body-l text-cream/90">
+          {alertsOnly ? "We’ll email you when your team plays, with the kick-off time in Lagos." : "Takes about a minute."}
+        </p>
 
         {formError ? (
           <div role="alert" className="mt-6 border-l-4 border-flag bg-turf px-4 py-3 text-body text-cream">
@@ -420,7 +442,8 @@ export function JoinForm({
           </div>
         </section>
 
-        {/* 3. The jersey prize */}
+        {/* 3. The jersey prize, only at Crobar */}
+        {alertsOnly ? null : (
         <section aria-labelledby="s-shirt" className="mt-10">
           <h2 id="s-shirt" className="font-display text-h2 font-extrabold text-cream">
             Stand a chance to win a free customised jersey
@@ -472,6 +495,8 @@ export function JoinForm({
           </div>
         </section>
 
+        )}
+
         {/* 4. Small print — both unticked by default */}
         <section aria-label="Confirmations" className="mt-10 space-y-4">
           <Check
@@ -489,13 +514,13 @@ export function JoinForm({
             </Link>
             .
           </Check>
-          <Check id={FIELD_ID.marketing} checked={v.marketing} onChange={(c) => set("marketing", c)}>
-            Tell me when my team plays. <span className="text-sage">(Optional. Stop any time.)</span>
+          <Check id={FIELD_ID.marketing} checked={v.marketing} onChange={(c) => set("marketing", c)} error={show("marketing")}>
+            Tell me when my team plays. <span className="text-sage">{alertsOnly ? "(Stop any time.)" : "(Optional. Stop any time.)"}</span>
           </Check>
         </section>
 
         <button type="submit" disabled={busy} aria-busy={busy || undefined} className={`${btnPrimary} mt-8`}>
-          {busy ? "Signing you up…" : drawOpen ? "Join and enter the draw" : "Join the squad"}
+          {busy ? "Signing you up…" : alertsOnly ? "Get match-day alerts" : drawOpen ? "Join and enter the draw" : "Join the squad"}
         </button>
       </form>
     </>

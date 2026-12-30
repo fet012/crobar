@@ -13,6 +13,11 @@ const FixtureSchema = new Schema(
       code: { type: String, maxlength: 12 },
       name: { type: String, required: true, maxlength: 80 },
     },
+    /** From the feed: matchweek 18, or a knockout stage. Empty for matches added by hand. */
+    round: {
+      stage: { type: String, maxlength: 40 },
+      matchday: { type: Number },
+    },
     /** null when the team isn't in our list. */
     homeTeamId: { type: Schema.Types.ObjectId, ref: "Team", default: null },
     awayTeamId: { type: Schema.Types.ObjectId, ref: "Team", default: null },

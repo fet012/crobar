@@ -5,6 +5,8 @@ import { Member } from "@/models/Member";
 import { isDuplicateKey } from "../db";
 import { lagosDate } from "../lagos";
 import { oneClickUrl } from "../unsubscribe";
+import { logEmail, reasonOf } from "./log";
+import { withoutAddresses } from "./mask";
 import { marketingBlocked } from "./ready";
 
 export type EmailKind = (typeof EMAIL_KINDS)[number];
@@ -70,6 +72,7 @@ export async function sendEmail(e: Email, { timeoutMs = 8000 } = {}): Promise<Se
     if (!(await claim(e, !!pref, now))) return "skipped";
   } catch (err) {
     console.error("[email] couldn't claim", kind, (err as Error)?.name);
+    await logEmail("FAILED", kind, e.to, `Couldn't record it in the database: ${reasonOf(err)}`);
     return "failed";
   }
 
@@ -86,6 +89,7 @@ export async function sendEmail(e: Email, { timeoutMs = 8000 } = {}): Promise<Se
       ? { $set: { status: "sent", providerId, sentAt: new Date() }, $unset: { error: 1 } }
       : { $set: { status: "failed", error: withoutAddresses(error).slice(0, 500) } },
   ).catch(() => console.error("[email] couldn't record the result", kind));
+  await (error === undefined ? logEmail("SENT", kind, e.to, providerId && `Resend id ${providerId}`) : logEmail("FAILED", kind, e.to, error));
   return error === undefined ? "sent" : "failed";
 }
 
@@ -151,4 +155,3 @@ async function deliver(e: Email, timeoutMs: number): Promise<{ providerId?: stri
   }
 }
 
-const withoutAddresses = (s: string) => s.replace(/[^\s<>"']+@[^\s<>"']+/g, "[address]");

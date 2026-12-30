@@ -96,3 +96,11 @@ export async function listVisits(range: Range, page: number, now = new Date()): 
 }
 
 export const visitsForExport = (range: Range, now = new Date()) => rowsFor(range, now);
+
+export type MemberVisit = { id: string; at: string; method: VisitRow["method"]; nth: number };
+
+/** Everything one member has logged, newest first. At most one a day, so the list stays short. */
+export async function visitsOf(memberId: string): Promise<MemberVisit[]> {
+  const visits = await Visit.find({ memberId }, { at: 1, method: 1 }).sort({ lagosDate: 1 }).lean();
+  return visits.map((v, i) => ({ id: String(v._id), at: v.at.toISOString(), method: v.method, nth: i + 1 })).reverse();
+}

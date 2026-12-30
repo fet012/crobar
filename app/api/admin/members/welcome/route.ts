@@ -17,5 +17,5 @@ export const POST = staffRoute("resend welcome", async (req) => {
   if (result === "sent") return reply({ ok: true });
   return result === "skipped"
     ? badRequest("It was sent less than a minute ago.")
-    : reply({ error: "The email couldn’t be sent. Check the email settings." }, 502);
+    : reply({ error: "The email couldn’t be sent. The reason is in email.log, next to server.js in cPanel." }, 502);
 });

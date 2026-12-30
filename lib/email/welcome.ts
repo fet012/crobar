@@ -5,15 +5,19 @@ import { logFailure } from "../api";
 import { appUrl } from "../appUrl";
 import { nextMatch, type MatchInfo } from "../fixtures/next";
 import { formatDay, formatKickoff } from "../lagos";
+import { ensureCode, shirtOf, type Shirt } from "../memberCode";
 import { preferencesPath } from "../unsubscribe";
 import { venueConfig } from "../venue.config";
-import { button, esc, heading, layout, link, paragraph, shirtBlock } from "./layout";
+import { button, codeBlock, esc, heading, layout, link, paragraph, shirtBlock } from "./layout";
+import { logEmail, reasonOf } from "./log";
 import { sendEmail, type SendResult } from "./send";
 
 type Welcome = {
   memberId: unknown;
   firstName: string;
-  shirt: { name: string; number: number };
+  /** null = joined from home, for match-day alerts only. */
+  shirt: Shirt | null;
+  code: string | null;
   team: { shortName: string; colors: { primary: string; text: string } };
   matchdayEmails: boolean;
   next: MatchInfo | null;
@@ -24,8 +28,9 @@ export function welcomeEmail(w: Welcome): { subject: string; html: string; text:
   const whatsOn = appUrl() + venueConfig.links.whatsOn;
   const prefs = appUrl() + preferencesPath(w.memberId);
   const team = w.team.shortName;
-  const intro = "Welcome to the Crobar squad. Here’s your shirt.";
+  const intro = w.shirt ? "Welcome to the Crobar squad. Here’s your shirt." : "Welcome to the Crobar squad.";
   const draw = "You’re in the draw for a free customised jersey with your nickname on it. Good luck!";
+  const codeNote = "Keep it safe. We’ll let you know about the jersey.";
   const matchday = `We’ll give you a shout when ${team} play.`;
 
   const kickoff = w.next && new Date(w.next.kickoffAt);
@@ -34,7 +39,8 @@ export function welcomeEmail(w: Welcome): { subject: string; html: string; text:
   const html = [
     heading(`You’re in, ${w.firstName}.`),
     paragraph(esc(intro)),
-    shirtBlock(w.shirt, w.team.colors),
+    w.shirt ? shirtBlock(w.shirt, w.team.colors) : "",
+    w.code ? codeBlock(w.code, codeNote) : "",
     w.inDraw ? paragraph(esc(draw)) : "",
     next ? paragraph(esc(next)) : "",
     paragraph(w.matchdayEmails ? esc(matchday) : `Want match-day emails? ${link(prefs, "Turn them on")}.`),
@@ -43,7 +49,8 @@ export function welcomeEmail(w: Welcome): { subject: string; html: string; text:
   const text = [
     `You’re in, ${w.firstName}.`,
     intro,
-    `${w.shirt.name} ${w.shirt.number} (${team})`,
+    w.shirt ? `${w.shirt.name} ${w.shirt.number} (${team})` : "",
+    w.code ? `Your Crobar code: ${w.code}\n${codeNote}` : "",
     w.inDraw ? draw : "",
     next,
     w.matchdayEmails ? matchday : `Want match-day emails? Turn them on: ${prefs}`,
@@ -67,11 +74,15 @@ export async function sendWelcome(memberId: Types.ObjectId, inDraw: boolean, { a
   try {
     const m = await Member.findById(memberId).lean();
     const team = m && (await Team.findById(m.teamId).lean());
-    if (!m?.shirt || !team?.colors) return "failed";
+    if (!m || !team?.colors) {
+      await logEmail("FAILED", "welcome", m?.email ?? null, m ? "Their team is missing from the database" : "Member not found");
+      return "failed";
+    }
     const mail = welcomeEmail({
       memberId,
       firstName: m.firstName,
-      shirt: m.shirt,
+      shirt: shirtOf(m.shirt),
+      code: await ensureCode({ _id: memberId, code: m.code, shirt: m.shirt }).catch((e) => (logFailure("member code", e), null)),
       team: { shortName: team.shortName, colors: team.colors },
       matchdayEmails: !!m.prefs?.matchday && !m.emailOptOut,
       next: await nextMatch({ teamId: m.teamId }).catch((e) => (logFailure("next match", e), null)),
@@ -80,6 +91,7 @@ export async function sendWelcome(memberId: Types.ObjectId, inDraw: boolean, { a
     result = await sendEmail({ ...mail, to: m.email, kind: "welcome", memberId, dedupeKey: `welcome:${memberId}${again ? `:${Math.floor(Date.now() / 60_000)}` : ""}` });
   } catch (e) {
     logFailure("welcome email", e);
+    await logEmail("FAILED", "welcome", null, `Couldn't build the email: ${reasonOf(e)}`);
   }
   if (result !== "skipped") {
     await Member.updateOne({ _id: memberId }, { $set: { welcomeEmail: result } }).catch((e) => logFailure("welcome email", e));

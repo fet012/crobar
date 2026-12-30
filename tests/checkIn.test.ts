@@ -26,7 +26,7 @@ const fixture = async (over: Record<string, unknown> = {}) =>
 
 test("first scan logs a visit and greets the member", async () => {
   const token = await joinFromHome();
-  expect(await checkIn(token, NOW)).toEqual({ firstName: "Ade", visit: "logged", visitCount: 1, fixture: null });
+  expect(await checkIn(token, NOW)).toEqual({ firstName: "Ade", visit: "logged", visitCount: 1, jersey: false, fixture: null });
   expect(await Visit.find().lean()).toMatchObject([{ lagosDate: "2027-01-10", method: "token" }]);
 });
 

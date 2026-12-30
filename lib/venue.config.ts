@@ -7,25 +7,26 @@ export const venueConfig = {
   name: "Crobar",
   tagline: "The 12–12 Sports Bar",
   timeZone: "Africa/Lagos",
+  /** The live address search engines should use, no trailing slash. Fixed, so a build never bakes in localhost. */
+  url: "https://crobarlagos.com",
 
   logo: {
-    src: "/brand/crobar-logo.png",
-    // Cropped from the owner's logo PDF: white artwork on a transparent background.
-    width: 726,
-    height: 555,
+    src: "/images/crobar-logo.png",
+    // The owner's gold logo on a transparent background.
+    width: 362,
+    height: 300,
   },
 
   links: {
     /** Static Apache folder in public_html. Always a plain <a>, never next/link, never a Next.js route. */
     menu: "https://crobarlagos.com/menu",
     whatsOn: "/whats-on",
-    review: "/review",
+    /** Reviews are left on Crobar's Google page, never collected here. */
+    review: "https://g.page/r/CepyNVrlSqOqEAE/review",
     join: "/join",
     privacy: "/privacy",
     /** e.g. "https://wa.me/234…" — Unconfirmed */
     whatsapp: null as string | null,
-    /** Google review link — Unconfirmed */
-    googleReview: null as string | null,
   },
 
   /**
@@ -38,8 +39,8 @@ export const venueConfig = {
   bigMatches: {
     teams: ["arsenal", "chelsea", "liverpool", "manchester-city", "manchester-united", "tottenham", "real-madrid", "barcelona"] as string[],
     competitions: ["CL"] as string[],
-    /** First pick for the few weekend posters (`lib/mainMatches.ts`). */
-    headliners: ["arsenal", "manchester-united", "chelsea", "real-madrid", "barcelona"] as string[],
+    /** Always shown first: the biggest fan bases (owner, 29 Dec 2026). */
+    first: ["real-madrid", "barcelona"] as string[],
   },
 
   /** Social handles — Unconfirmed. Icons stay hidden until set. */

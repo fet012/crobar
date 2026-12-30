@@ -1,33 +1,46 @@
-import { addDays, weekdayOf } from "./lagos";
 import { venueConfig } from "./venue.config";
 import type { WhatsOnMatch } from "./whatsOn";
 
-/** The few matches we lead with. Everything else is behind "See more". */
-export type MainMatches = { today: string; /** false = nothing big this weekend, so these are the next ones. */ weekend: boolean; matches: WhatsOnMatch[] };
+/** One competition's current matchweek. `title` is "Premier League, Matchweek 18". */
+export type MatchRound = { title: string; matches: WhatsOnMatch[] };
+export type MainMatches = {
+  today: string;
+  /** Posters, one group per competition: any with Real Madrid or Barcelona first, then the soonest. */
+  rounds: MatchRound[];
+  /** The rest of those matchweeks, behind "See more". */
+  others: WhatsOnMatch[];
+};
 
-export const MAX_MAIN = 6;
-const NEXT_UP = 4;
+/** Real Madrid and Barcelona lead, then kick-off order. */
+const leads = (m: WhatsOnMatch) => m.teams.some((t) => venueConfig.bigMatches.first.includes(t));
+export const leadersFirst = (a: WhatsOnMatch, b: WhatsOnMatch) => Number(leads(b)) - Number(leads(a)) || a.kickoffAt.localeCompare(b.kickoffAt);
 
-/** Friday to Sunday: this weekend's, or the one we're in. */
-export function weekendOf(today: string): { from: string; to: string } {
-  const day = weekdayOf(today); // 0 = Sunday
-  const to = addDays(today, (7 - day) % 7);
-  return { from: addDays(to, -2), to };
-}
+/** Posters for a Champions League round with none of the big teams in it. */
+const MAX_NEUTRAL = 6;
 
-/** Matches staff ticked for the big screen come first, then the headline teams, then the other big ones. */
-function weight(m: WhatsOnMatch): number {
-  const { headliners } = venueConfig.bigMatches;
-  return (m.showing ? 100 : 0) + m.teams.filter((t) => headliners.includes(t)).length * 10 + m.teams.length;
-}
-
-/** `matches` must be in kick-off order; the answer is too. */
+/**
+ * Only the current matchweek of each competition; the next appears when it's over. Every match with a big team
+ * is a poster, never cut short: a missed one costs the bar a night. `matches` must be in kick-off order.
+ */
 export function mainMatches(matches: WhatsOnMatch[], today: string): MainMatches {
-  const { from, to } = weekendOf(today);
-  const big = matches.filter((m) => m.big || m.showing);
-  const thisWeekend = big.filter((m) => m.date >= from && m.date <= to);
-  const best = new Set([...thisWeekend].sort((a, b) => weight(b) - weight(a)).slice(0, MAX_MAIN));
-  return best.size
-    ? { today, weekend: true, matches: thisWeekend.filter((m) => best.has(m)) }
-    : { today, weekend: false, matches: big.slice(0, NEXT_UP) };
+  const current = matches.filter((m) => m.current);
+  const byCompetition = new Map<string, WhatsOnMatch[]>();
+  for (const m of current) byCompetition.set(m.competition, [...(byCompetition.get(m.competition) ?? []), m]);
+
+  const { teams } = venueConfig.bigMatches;
+  const rounds: MatchRound[] = [];
+  byCompetition.forEach((list, competition) => {
+    const named = list.filter((m) => m.showing || m.teams.some((t) => teams.includes(t)));
+    const posters = named.length ? named : list.filter((m) => m.big).slice(0, MAX_NEUTRAL);
+    if (!posters.length) return;
+    // A match moved from another matchweek doesn't rename this one.
+    const count = new Map<string, number>();
+    for (const m of list) if (m.round) count.set(m.round, (count.get(m.round) ?? 0) + 1);
+    const round = Array.from(count).sort((a, b) => b[1] - a[1])[0]?.[0];
+    rounds.push({ title: round ? `${competition}, ${round}` : competition, matches: [...posters].sort(leadersFirst) });
+  });
+  const hasLeader = (r: MatchRound) => Number(r.matches.some(leads));
+  rounds.sort((a, b) => hasLeader(b) - hasLeader(a)); // stable, so the rest stay soonest first
+  const shown = new Set(rounds.flatMap((r) => r.matches.map((m) => m.id)));
+  return { today, rounds, others: current.filter((m) => !shown.has(m.id)) };
 }

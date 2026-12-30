@@ -1,3 +1,4 @@
+import { logEmail, reasonOf } from "./log";
 import type { SendResult } from "./send";
 
 export type BatchOptions = { limit: number; paceMs: number; atOnce: number; budgetMs: number };
@@ -27,7 +28,11 @@ export function emailBatch({ limit, paceMs, atOnce, budgetMs }: BatchOptions) {
         counts[r]++;
         if (r === "failed") failuresInARow++;
         else if (r === "sent") failuresInARow = 0;
-      })().catch(() => void counts.failed++);
+      })().catch(async (e) => {
+        counts.failed++;
+        failuresInARow++;
+        await logEmail("FAILED", "scheduled", null, `Couldn't build the email: ${reasonOf(e)}`);
+      });
       inFlight.add(one);
       void one.finally(() => inFlight.delete(one));
       if (inFlight.size >= atOnce) await Promise.race(inFlight);

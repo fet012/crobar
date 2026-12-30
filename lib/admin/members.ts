@@ -19,10 +19,12 @@ export type MemberFilters = z.output<typeof memberFilters>;
 export type MemberRow = {
   id: string;
   name: string;
+  code: string;
   phone: string;
   email: string;
   team: string;
-  shirt: { name: string; number: number; status: string };
+  /** null = joined from home, no jersey. */
+  shirt: { name: string; number: number; status: string } | null;
   source: "qr" | "home";
   visits: number;
   lastVisit: string | null;
@@ -42,7 +44,7 @@ function where(f: MemberFilters): FilterQuery<MemberDoc> {
   const and: FilterQuery<MemberDoc>[] = [];
   if (f.q) {
     const text = new RegExp(f.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-    const or: FilterQuery<MemberDoc>[] = [{ fullName: text }, { email: text }];
+    const or: FilterQuery<MemberDoc>[] = [{ fullName: text }, { email: text }, { code: text }];
     // "0803 123" and "+234 803" both find +234803…
     if (/^[\d\s()+-]+$/.test(f.q)) {
       const digits = f.q.replace(/\D/g, "").replace(/^0/, "");
@@ -86,10 +88,11 @@ export async function listMembers(f: MemberFilters): Promise<MembersResponse> {
     rows: docs.map((m) => ({
       id: String(m._id),
       name: m.fullName,
+      code: m.code ?? "",
       phone: m.phone,
       email: m.email,
       team: teamOf.get(String(m.teamId))?.slug ?? "",
-      shirt: { name: m.shirt?.name ?? "", number: m.shirt?.number ?? 0, status: m.shirt?.status ?? "pending" },
+      shirt: m.shirt?.name ? { name: m.shirt.name, number: m.shirt.number ?? 0, status: m.shirt.status ?? "pending" } : null,
       source: m.source,
       visits: m.visitCount ?? 0,
       lastVisit: m.lastVisitAt?.toISOString() ?? null,

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
@@ -7,13 +8,17 @@ import { LinkRow } from "@/components/links/LinkRow";
 import { PhotosButton } from "@/components/links/PhotosButton";
 import { CentreCircle, GoalEnd, PitchGrass } from "@/components/links/PitchMarkings";
 import { ScoreboardStrip } from "@/components/links/ScoreboardStrip";
-import { IconChat, IconMenu, IconScreen, IconStar } from "@/components/links/icons";
+import { IconChat, IconMenu, IconScreen, IconStar, IconWifi } from "@/components/links/icons";
 import { VenueCheckIn } from "@/components/links/VenueCheckIn";
 import { WifiRow } from "@/components/links/WifiRow";
 import { GALLERY } from "@/lib/gallery";
 import { loadNextOnScreen } from "@/lib/fixtures/onScreen";
+import { venueJsonLd } from "@/lib/structuredData";
 import { btnPrimary, linksColumn, textLink } from "@/lib/ui";
 import { venueConfig } from "@/lib/venue.config";
+
+/** Also covers /?from=qr, which is the same page to a search engine. */
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 type SearchParams = { from?: string };
 
@@ -55,6 +60,7 @@ export default async function LinksPage({ searchParams }: { searchParams: Search
 
   return (
     <main className="relative isolate min-h-dvh overflow-x-clip">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: venueJsonLd() }} />
       <PitchGrass />
       {/* Kick-off: the logo on the centre spot. */}
       <header className="relative">
@@ -79,14 +85,19 @@ export default async function LinksPage({ searchParams }: { searchParams: Search
               <LinkRow kind="static" href={links.menu} icon={<IconMenu />} label="See the menu" />
             </li>
             <li>
-              {/* Members get a sheet with the details. Everyone else is sent to join. */}
-              <WifiRow joinHref={joinHref} />
+              {/* At the venue, members get a sheet with the details and everyone else is sent to join.
+                  On the normal link nobody gets the password, members included (owner, 29 Dec 2026). */}
+              {atVenue ? (
+                <WifiRow joinHref={joinHref} />
+              ) : (
+                <LinkRow icon={<IconWifi />} label="Free Wi-Fi" unavailable="Available at Crobar" />
+              )}
             </li>
             <li>
               <LinkRow href={links.whatsOn} icon={<IconScreen />} label="What’s on this week" />
             </li>
             <li>
-              <LinkRow href={links.review} icon={<IconStar />} label="Tell us how we did" />
+              <LinkRow kind="external" href={links.review} icon={<IconStar />} label="Review us on Google" />
             </li>
             {links.whatsapp ? (
               <li>

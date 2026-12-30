@@ -29,7 +29,7 @@ export function MatchPoster({ m, today }: { m: WhatsOnMatch; /** Set to print th
       <div className="relative mt-4 flex items-end justify-between gap-4 border-t border-line pt-3">
         <div className="min-w-0 text-small text-sage">
           {today ? <p className="font-medium text-cream">{dayLabel(m.date, today)}</p> : null}
-          <p>{m.competition}</p>
+          <p>{m.round ? `${m.competition}, ${m.round}` : m.competition}</p>
           {m.showing ? <p className="font-medium text-cream">On the big screen</p> : null}
         </div>
         <p className="shrink-0 font-display text-score font-extrabold uppercase tabular-nums text-gold">{formatKickoff(new Date(m.kickoffAt))}</p>

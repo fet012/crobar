@@ -56,6 +56,7 @@ export async function syncFixtures(now = new Date()): Promise<SyncResult> {
     result.kept++;
     const fields = {
       competition: f.competition,
+      round: f.round,
       homeTeamId: home?._id ?? null,
       awayTeamId: away?._id ?? null,
       homeName: (home?.shortName ?? f.home.name).slice(0, 80),
@@ -81,7 +82,9 @@ export async function syncFixtures(now = new Date()): Promise<SyncResult> {
     const changed =
       moved ||
       (["homeTeamId", "awayTeamId", "homeName", "awayName", "homeCode", "awayCode", "timeTbc", "status"] as const).some((k) => String(old[k] ?? null) !== String(fields[k])) ||
-      old.competition?.name !== f.competition.name;
+      old.competition?.name !== f.competition.name ||
+      (old.round?.stage ?? null) !== (f.round.stage ?? null) ||
+      (old.round?.matchday ?? null) !== (f.round.matchday ?? null);
     // Matching on the old kick-off means two syncs at once record a move only once.
     const r = await Fixture.updateOne(
       { _id: old._id, kickoffAt: old.kickoffAt },

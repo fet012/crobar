@@ -5,4 +5,5 @@ out/
 .env*.local
 .env
 npm-debug.log*
+email.log*
 .DS_Store

@@ -76,3 +76,13 @@ test("a database failure gives a friendly 500 and logs no personal data", async 
   expect((await res.json()).error).toBe("Something went wrong on our side. Tap Join again.");
   expect(JSON.stringify(log.mock.calls)).not.toContain("ade@example.com");
 });
+
+test("someone else's email: a refusal that gives nothing away", async () => {
+  await post(joinBody());
+  const res = await post(joinBody({ fullName: "Eve X", phone: "08099999999" }));
+  expect(res.status).toBe(409);
+  const body = await res.json();
+  expect(Object.keys(body)).toEqual(["error"]);
+  expect(body.error).toMatch(/Joined before\? Use the same email and phone number/);
+  expect(JSON.stringify(body)).not.toMatch(/ade|bello|803/i);
+});

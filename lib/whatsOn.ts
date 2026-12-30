@@ -6,19 +6,24 @@ import { kitFor } from "./fixtures/kits";
 import { toMatchInfo, type MatchInfo } from "./fixtures/next";
 import { addDays, lagosDate } from "./lagos";
 import { mainMatches } from "./mainMatches";
+import { competitionKey, MATCH_MS, roundEnds, roundLabel } from "./rounds";
 import { upcomingNights, type NightInfo } from "./nights";
 import { venueConfig } from "./venue.config";
 import { orNull } from "./withTimeout";
 
 export const WHATS_ON_DAYS = 14;
-/** A match stays on the page until about the final whistle. */
-const MATCH_MS = 2 * 36e5;
+/** How far back to look for the start of the current matchweek. */
+const LOOK_BACK_MS = 8 * 864e5;
 
 export type WhatsOnMatch = MatchInfo & {
   id: string;
   /** Lagos day. */
   date: string;
   showing: boolean;
+  /** "Matchweek 18", or null if the feed doesn't say. */
+  round: string | null;
+  /** In its competition's current matchweek (`lib/rounds.ts`). */
+  current: boolean;
   /** Slugs of our teams in it, for "My team". */
   teams: string[];
   /** One of venueConfig.bigMatches: can be a poster (`lib/mainMatches.ts`). */
@@ -29,18 +34,21 @@ export type WhatsOnMatch = MatchInfo & {
 export type WhatsOn = { today: string; matches: WhatsOnMatch[]; nights: NightInfo[] };
 
 async function getMatches(now: Date, today: string): Promise<WhatsOnMatch[]> {
-  const [fixtures, teams] = await Promise.all([
+  const [around, teams] = await Promise.all([
     Fixture.find({
-      kickoffAt: { $gt: new Date(now.getTime() - MATCH_MS) },
-      lagosDate: { $gte: today, $lte: addDays(today, WHATS_ON_DAYS - 1) },
-      status: "scheduled",
-      suppressed: { $ne: true },
-      timeTbc: { $ne: true },
+      kickoffAt: { $gt: new Date(now.getTime() - LOOK_BACK_MS) },
+      lagosDate: { $lte: addDays(today, WHATS_ON_DAYS - 1) },
+      status: { $in: ["scheduled", "finished"] },
     })
       .sort({ kickoffAt: 1, _id: 1 })
       .lean(),
     Team.find().lean(),
   ]);
+  // Finished and hidden matches still count towards a matchweek's size and dates, but are never shown.
+  const ends = roundEnds(around, now);
+  const fixtures = around.filter(
+    (f) => f.status === "scheduled" && !f.suppressed && !f.timeTbc && f.lagosDate! >= today && f.kickoffAt.getTime() > now.getTime() - MATCH_MS,
+  );
   const byId = new Map(teams.map((t) => [String(t._id), t]));
   const kit = (id: unknown, name: string) => byId.get(String(id))?.colors ?? kitFor(name);
   const { bigMatches } = venueConfig;
@@ -51,6 +59,8 @@ async function getMatches(now: Date, today: string): Promise<WhatsOnMatch[]> {
       id: String(f._id),
       date: f.lagosDate!,
       showing: !!f.showing,
+      round: roundLabel(f.competition?.code, f.round),
+      current: f.kickoffAt.getTime() <= (ends.get(competitionKey(f)) ?? 0),
       teams: slugs,
       big: bigMatches.competitions.includes(f.competition?.code ?? "") || slugs.some((s) => bigMatches.teams.includes(s)),
       kits: [kit(f.homeTeamId, f.homeName), kit(f.awayTeamId, f.awayName)],
@@ -65,7 +75,7 @@ export async function getWhatsOn(now = new Date()): Promise<WhatsOn> {
   return { today, matches, nights };
 }
 
-/** The weekend's main matches, for the links page, which streams them in after everything else. */
+/** The current matchweeks' main matches, for the links page, which streams them in after everything else. */
 export const loadMainMatches = () =>
   orNull(async () => {
     await dbConnect();

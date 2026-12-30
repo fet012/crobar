@@ -7,6 +7,7 @@ import type { MemberRow, MembersResponse, TeamCount } from "@/lib/admin/members"
 import { aDanger, aH1, aH2, aInput, aPrimary, aSecondary, aTd, aTh } from "@/lib/adminUi";
 import { adminFetch, useAdminData } from "./api";
 import { dateOnly, dateTime, Notice, Pager, people } from "./bits";
+import { VisitHistory } from "./VisitHistory";
 
 const NONE = { team: "", source: "", emails: "", shirt: "" };
 
@@ -61,7 +62,7 @@ export function MembersTab({ teams }: { teams: PickerTeam[] }) {
         <input
           type="search"
           aria-label="Search members"
-          placeholder="Name, email or phone"
+          placeholder="Name, code, email or phone"
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           className={`${aInput} sm:w-[260px]`}
@@ -116,7 +117,10 @@ export function MembersTab({ teams }: { teams: PickerTeam[] }) {
                       <td className={aTd}>
                         <button type="button" onClick={() => setSelected(m)} className="flex min-h-[32px] items-center gap-2.5 text-left font-medium underline decoration-line/40 underline-offset-4 hover:decoration-pitch">
                           {badge(m.team)}
-                          <span className="block min-w-[110px] [overflow-wrap:anywhere]">{m.name}</span>
+                          <span className="block min-w-[110px] [overflow-wrap:anywhere]">
+                            {m.name}
+                            {m.code ? <span className="block text-small font-normal text-line">{m.code}</span> : null}
+                          </span>
                         </button>
                       </td>
                       <td className={`${aTd} whitespace-nowrap font-semibold tabular-nums`}>{m.phone}</td>
@@ -196,6 +200,8 @@ function MemberDialog({ member: m, teamName, onClose, onChanged }: { member: Mem
   const ref = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  /** Goes up when a visit is logged here, to load the history again. */
+  const [logged, setLogged] = useState(0);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   useEffect(() => {
     if (!ref.current?.open) ref.current?.showModal();
@@ -216,8 +222,9 @@ function MemberDialog({ member: m, teamName, onClose, onChanged }: { member: Mem
   };
   const logVisit = () =>
     act(async () => {
-      const { logged } = await adminFetch<{ logged: boolean }>("visits", { method: "POST", body: { memberId: m.id } });
-      return logged ? "Today’s visit is logged." : "Today’s visit was already logged.";
+      const { logged: isNew } = await adminFetch<{ logged: boolean }>("visits", { method: "POST", body: { memberId: m.id } });
+      setLogged((n) => n + 1);
+      return isNew ? "Today’s visit is logged." : "Today’s visit was already logged.";
     });
   const resend = () =>
     act(async () => {
@@ -232,12 +239,11 @@ function MemberDialog({ member: m, teamName, onClose, onChanged }: { member: Mem
 
   const emails = m.unsubscribed ? "Unsubscribed" : [m.matchday && "Match days", m.nights && "Events and offers"].filter(Boolean).join(", ") || "Off";
   const facts: [string, string][] = [
+    ["Crobar code", m.code || "None yet"],
     ["Phone", m.phone],
     ["Email", m.email],
     ["Team", teamName],
-    ["Shirt", `${m.shirt.name} ${m.shirt.number} (${{ pending: "to approve", approved: "approved", rejected: "rejected" }[m.shirt.status] ?? m.shirt.status})`],
-    ["Visits", String(m.visits)],
-    ["Last visit", dateTime(m.lastVisit)],
+    ["Shirt", m.shirt ? `${m.shirt.name} ${m.shirt.number} (${{ pending: "to approve", approved: "approved", rejected: "rejected" }[m.shirt.status] ?? m.shirt.status})` : "None: joined for match-day alerts"],
     ["Joined", `${dateTime(m.joined)}, ${m.source === "qr" ? "at Crobar" : "from home"}`],
     ["Emails", emails],
     ["Welcome email", { sent: "Sent", failed: "Failed", pending: "Not sent" }[m.welcomeEmail] ?? m.welcomeEmail],
@@ -267,6 +273,9 @@ function MemberDialog({ member: m, teamName, onClose, onChanged }: { member: Mem
             </div>
           ))}
         </dl>
+        <div className="mt-5">
+          <VisitHistory key={logged} memberId={m.id} />
+        </div>
         <div role="status" className="mt-4">
           {note ? <Notice bad={note.bad}>{note.text}</Notice> : null}
         </div>

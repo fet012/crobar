@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Member } from "@/models/Member";
 import { Team } from "@/models/Team";
+import { maskEmail } from "./email/mask";
 import { PREFERENCES_CONSENT_VERSION } from "./privacy";
 import { TEAM_SLUGS } from "./teams.seed";
 import { verifyMemberToken } from "./unsubscribe";
@@ -18,8 +19,6 @@ export const preferencesSchema = z.object({
   nights: z.boolean(),
   teamSlug: z.enum(TEAM_SLUGS).optional(),
 });
-
-export const maskEmail = (email: string) => email.replace(/^(.)[^@]*/, "$1***");
 
 /** What the preferences page shows, or null for a bad link or a deleted member. */
 export async function loadPreferences(token: unknown): Promise<Preferences | null> {
